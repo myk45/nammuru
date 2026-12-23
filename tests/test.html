@@ -72,16 +72,8 @@ t("terms are carried and checked", () => { const own = { type: "own", at: 5, ter
   const p = terms => Core.parse(ev(A, T, "own", { c: { terms } }), NOW, NS).terms; eq(p([[1, 2], [3, 1], "x", [1], [1, T + 5]]), [[1, 2]]); eq(p("x"), []); });
 t("lists do not pass as text", () => { const p = (type, o) => Core.parse(ev(A, T, type, o), NOW, NS);
   eq(p("own", { place: ["way/1"] }), null); eq(p("update", { c: { img: { sha: [SHA], at: Core.HOSTS } } }).img, null); eq(p("update", { c: { issues: [["Pothole"]] } }).issues, []); });
-const edit = (by, at, c = {}, place = "way/1") => ev(by, at, "edit", { place, d: `${NS}:edit:${place}:919800000000`, id: c.id, c: { contact: "919800000000", phone: "+919811111111", ...c } });
-t("edited contacts", () => { const votes = (id, ...who) => who.map(([by, ok]) => ev(by, T + 50, "contact", { d: `${NS}:contact:${id}`, c: { contact: id, ok } }));
-  const at = (place, evs) => { const s = run(evs), r = Core.contactEdit(s, "919800000000", place, Core.owners(s), () => false); return r && r.phone; };
-  const own = ev(A, T, "own"), e = edit(A, T + 5, { id: ID });
-  eq(at("way/1", [own, e]), "+919811111111"); eq(at("way/2", [own, e]), null); eq(at("way/1", [e]), null); eq(at("way/1", [own, edit(B, T + 5)]), null);
-  eq(at("way/2", [own, e, ...votes(ID, [A, true])]), null); eq(at("way/2", [own, e, ...votes(ID, [B, true])]), "+919811111111"); eq(at("way/2", [own, e, ...votes(ID, [B, true], [C, false])]), null);
-  eq(at("way/2", [own, e, ...votes(ID, [B, true]), ...votes("919800000000", [C, true])]), null); eq(at("way/1", [own, e, ev(A, T + 9, "release")]), null); eq(at("way/1", [own, edit(A, T + 5, { phone: "" })]), null); });
-t("phone and email", () => { eq(["98000 00000", "+91 98000-00000", "1234 567", "919800000000", "12", "tel:98", ""].map(s => Core.phone(s)), ["+919800000000", "+919800000000", "", "+919800000000", "", "", ""]);
-  eq(Core.phone("08022221111"), "+918022221111"); eq([" a.b@c.in ", "a@b", "a@b.in?cc=x", "a b@c.in"].map(Core.email), ["a.b@c.in", "", "", ""]);
-  const r = Core.parse(edit(A, T, { whatsapp: "javascript:1", email: "x@y.in?bcc=z" }), NOW, NS); eq([r.phone, r.whatsapp, r.email], ["+919811111111", "+919811111111", ""]); });
+t("nobody can change a contact", () => { const id = "919800000000", e = ev(A, T, "edit", { d: `${NS}:edit:way/1:${id}`, c: { contact: id, phone: "+919811111111" } });
+  eq(Core.parse(e, NOW, NS), null); eq(Core.parse(ev(A, T, "contact", { d: `${NS}:contact:${ID}`, c: { contact: ID, ok: true } }), NOW, NS), null); });
 t("ward score", () => { const W = evs => { const r = Core.area(run(evs), x => x, r => r.lat === 12.9, () => false, NOW); return [r.score && r.score.n, r.open, r.resolved, r.owned, r.places.length]; };
   eq(W([]), [null, 0, 0, 0, 0]); eq(W([ev(A, T, "own")]), [10, 0, 0, 1, 1]); eq(W([ev(A, T, "own"), ev(B, T, "own", { place: "way/2" }), pot(C, T, ID)]), [9, 1, 0, 2, 2]);
   eq(W([pot(C, T, ID)]), [null, 1, 0, 0, 1]); eq(W([pot(C, T, ID), ev(C, T + 1, "fixed", { ref: ID })]), [null, 0, 1, 0, 1]); eq(W([ev(A, T, "release")]), [null, 0, 0, 0, 0]); });

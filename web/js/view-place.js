@@ -35,7 +35,7 @@ export const scoreBox = s => el("div", { class: "score " + s.label.toLowerCase()
 
 /* go: { chat(peer, place, name), ward(city, index), issue(p, id) }, passed in so screens do not depend on each other. */
 export function placeScreen(p, go) {
-  const d = draftFor(p), originals = new Set();        // contacts shown without their correction
+  const d = draftFor(p);
   const screen = { place: p, draw };
   const update = () => { if (sheet.showing(screen)) sheet.redraw(); };
   /* A button that publishes: blocked while it works, and it says so if it fails. */
@@ -133,8 +133,8 @@ export function placeScreen(p, go) {
   }
 
   /* ---------- contacting someone ---------- */
-  function contactRows(off, ward, o) {
-    const mine = !!o && o.by === me, live = [];
+  function contactRows(off, ward, mine) {
+    const live = [];
     const text = () => message({ title: p.title, ward: `${ward.no} ${ward.name}`, city: `Bengaluru ${ward.corp}`, mine, issues: [...d.issues], text: d.text.trim(),
       photo: d.photo && d.photo.img ? photoURL(d.photo.img) : "", lat: p.lat, lon: p.lon });
     const subject = () => `${p.title}: ${[...d.issues].join(", ") || "needs attention"}`;
@@ -156,25 +156,14 @@ export function placeScreen(p, go) {
       return a;
     }
     function row([role, person]) {
-      const c = contacts.resolve(p, person, originals.has(person.phone)), s = c.shown, digits = s.whatsapp.slice(1), ok = c.votes.ok;
+      const c = contacts.resolve(person), digits = c.phone.slice(1), ok = c.votes.ok;
       const badge = act(el("button", { type: "button", class: "badge" + (ok ? " yes" : "") }, ok && icon("Check"), ok ? "Verified" : "Unverified"), async () => {
         const save = await contacts.askVote(p, c);
         if (save && await gated(save)) toast("Thanks. Your answer is saved.");
       });
-      const swap = () => { if (originals.delete(person.phone) === false) originals.add(person.phone); update(); };
-      const notes = el("div", { class: "links" },
-        c.edit && el("span", { class: "sub note" }, originals.has(person.phone) ? "Official contact" : `Edited by ${c.editedByMe ? "you" : displayName(c.edit.by, c.edit.name)}`),
-        c.edit && btn(originals.has(person.phone) ? "Show edited" : "Show official", "small quiet", swap),
-        mine && !ok && act(btn("Edit contact", "small quiet"), async () => {
-          const save = await contacts.askEdit(p, o, c);
-          if (save && await gated(save)) { originals.delete(person.phone); toast("Contact updated."); }
-        }),
-        c.editedByMe && act(btn("Remove edit", "small quiet"), async () => {
-          if (await sure("Remove your edit?", "The official contact is shown again.", "Remove edit") && await gated(() => contacts.removeEdit(p, o, c))) toast("Edit removed.");
-        }));
       return el("div", { class: "person" }, el("div", { class: "who" }, el("b", {}, c.name), badge), el("span", { class: "sub" }, role), el("div", { class: "acts" },
-        button("Call", s.phone, () => "tel:" + s.phone), button("WhatsApp", digits, m => `https://wa.me/${digits}?text=${m}`),
-        button("SMS", s.phone, m => `sms:${s.phone}?body=${m}`), s.email && button("Email", s.email, (m, t) => `mailto:${s.email}?subject=${t}&body=${m}`)), notes.childElementCount > 0 && notes);
+        button("Call", c.phone, () => "tel:" + c.phone), button("WhatsApp", digits, m => `https://wa.me/${digits}?text=${m}`),
+        button("SMS", c.phone, m => `sms:${c.phone}?body=${m}`), c.email && button("Email", c.email, (m, t) => `mailto:${c.email}?subject=${t}&body=${m}`)));
     }
     /* Nobody holds the seat, so say that, and offer the corporation's control room instead. */
     function vacancy() {
@@ -204,7 +193,7 @@ export function placeScreen(p, go) {
     const ward = off && off.wards[p.ward], o = places.ownerOf(p), mine = !!o && o.by === me;
     const all = issues(records, places.same(p), hidden), open = all.filter(r => !r.fix), done = all.filter(r => r.fix).sort((a, b) => b.fix.at - a.fix.at);
     const raised = open.filter(r => r.ticket).length, waiting = open.length - raised;
-    const reach = ward ? contactRows(off, ward, o) : { rows: [], relink: () => {} };
+    const reach = ward ? contactRows(off, ward, mine) : { rows: [], relink: () => {} };
 
     const report = btn({ new: "Report issue", saving: "Saving…", posted: "Reported" }[d.state], "main", post);
     report.disabled = d.state !== "new";

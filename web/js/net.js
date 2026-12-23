@@ -53,7 +53,7 @@ export function followCells(cells) {
   readHistory({ "#g": fresh });
   relisten();
 }
-// Votes and edits of contacts belong to a whole city, since one engineer covers many map cells.
+// Votes on contacts belong to a whole city, since one engineer covers many map cells.
 export const contactArea = city => "contacts-" + city;
 export const followContacts = city => followCells([contactArea(city)]);
 /* Ask for the claims on one place directly. This finds them however busy the area is. */
@@ -126,8 +126,5 @@ export const removeStep = (p, r, s) => publish({ d: s.d, type: "step", area: cel
 export const flag = (p, r) => mark("report", p, r);
 export const vote = (p, contact, ok) =>
   publish({ d: `${NS}:contact:${contact}`, type: "contact", area: contactArea(p.city), content: { ...about(p), contact, ok } });
-/* claimed is the id my claim on this place uses. No details means the correction is withdrawn. */
-export const editContact = (p, claimed, contact, details) =>
-  publish({ d: `${NS}:edit:${claimed}:${contact}`, type: "edit", area: contactArea(p.city), content: { ...about(p), place: claimed, contact, ...details } });
 export const sendMessage = (peer, box) =>
   publish({ d: `${NS}:msg:${peer}:${Date.now()}`, type: "msg", area: "msg", to: peer, content: { to: peer, box } });

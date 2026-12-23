@@ -86,7 +86,6 @@ h1:focus{outline:none}
 .facts{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 0;padding:0}
 .facts li{padding:10px 4px;border-radius:10px;background:var(--soft);text-align:center;font-size:13px;color:var(--mute)}
 .facts b{display:block;font-size:22px;line-height:1.2;color:var(--ink)}
-.person>.links{grid-column:1/-1;align-items:center}.note{padding-right:6px}
 dialog label{display:block;margin-top:12px;font-size:14px;font-weight:600}dialog label .field,dialog label textarea{margin-top:4px;font-weight:400}
 body.page{overflow:auto;height:auto}.page main{max-width:720px;margin:0 auto;padding:20px 16px}.page code{display:block;overflow-wrap:anywhere;font-size:13px}
 dialog{width:min(400px,calc(100vw - 32px));padding:0;border:0;border-radius:14px;color:var(--ink);background:var(--paper)}

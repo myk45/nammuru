@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.1
+
+- Contacts can no longer be edited inside the app, and earlier edits are ignored. Accounts are anonymous, so an edit could have sent people's calls to a stranger.
+
 ## 0.8.0
 
 - Every place now shows that its ward has no elected corporator, just before the MLA, with a button to call the city corporation instead. The ward page says so too.

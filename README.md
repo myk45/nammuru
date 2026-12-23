@@ -65,7 +65,7 @@ GBA does not publish a ward-by-ward engineer list. The app infers it from who ru
 
 Every contact starts as **Unverified**. Anyone who has tried one can tap that label and say whether it reached the right person. It becomes **Verified** when more people say yes than no. Votes are anonymous, so treat the mark as a hint, not proof.
 
-The owner of a place can correct an unverified contact with another phone, WhatsApp number or email. The correction shows at once on that place, marked as edited, with the official contact one tap away. On other places it shows only after someone other than the editor confirms it, because one anonymous claim should not be able to redirect a whole ward's calls. One determined person with two accounts still could, so check a number you do not recognise.
+Nobody can change a contact from inside the app, not even the owner of a place. Accounts are anonymous, so an edit could redirect a whole ward's calls to a stranger. Contacts change only in the city data in this repository.
 
 ## Shared data and privacy
 

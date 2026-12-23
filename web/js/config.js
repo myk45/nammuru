@@ -1,5 +1,5 @@
 /* Settings shared by every page. The release version lives here; Gradle reads it too. */
-export const VERSION = "0.8.0";
+export const VERSION = "0.8.1";
 // The app's first name. Accounts, places and reports are stored under it, so it never changes.
 export const APP = "streetkeeper";
 // ?ns=... gives tests their own space, so they never touch real claims.

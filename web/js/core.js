@@ -47,7 +47,6 @@ export const clean = (s, n) => String(s == null ? "" : s).replace(/[\u0000-\u000
 // Each check insists on a string: a list such as ["way/1"] would otherwise pass a pattern test.
 const matches = re => v => typeof v === "string" && re.test(v);
 const isHex = matches(/^[0-9a-f]{64}$/), isPlace = matches(/^(way|node|relation)\/\d{1,14}$/);
-const isPhone = matches(/^\+\d{10,15}$/), isEmail = matches(/^[a-z0-9._+-]{1,64}@[a-z0-9.-]{1,64}\.[a-z]{2,20}$/i);
 const isContact = matches(/^\d{10,12}$/);
 const isProblem = v => typeof v === "string" && Object.hasOwn(WEIGHT, v);
 
@@ -79,18 +78,6 @@ export function nextTerms(prev, now) {
 /* When something happened, if that was before it was written down. Never later, and at most a year earlier. */
 const happened = (t, at) => Number.isInteger(t) && t <= at && t >= at - 366 * 86400 ? t : at;
 
-/* A corrected contact. An empty phone means the correction was withdrawn. */
-function editFields(c) {
-  if (!isPhone(c.phone)) return { phone: "", whatsapp: "", email: "" };
-  return { phone: c.phone, whatsapp: isPhone(c.whatsapp) ? c.whatsapp : c.phone, email: isEmail(c.email) ? c.email : "" };
-}
-/* Typed numbers to the +CC form; local numbers get the city's country code. "" if it is not a number. */
-export function phone(text, dial = "+91") {
-  const s = String(text || "").replace(/[\s().-]/g, ""), full = s.startsWith("+") ? s : /^0\d{10}$/.test(s) ? dial + s.slice(1) : /^\d{10}$/.test(s) ? dial + s : /^\d{11,15}$/.test(s) ? "+" + s : "";
-  return isPhone(full) ? full : "";
-}
-export const email = text => { const s = String(text || "").trim(); return isEmail(s) ? s : ""; };
-
 /* Relay data is untrusted: return a checked record or null. */
 export function parse(ev, now, ns) {
   try {
@@ -102,14 +89,13 @@ export function parse(ev, now, ns) {
       if (!isHex(c.to) || c.to === ev.pubkey || typeof c.box !== "string" || !d.startsWith(`${ns}:msg:${c.to}:`)) return null;
       return { id: ev.id, by: ev.pubkey, at: ev.created_at, d, type: "msg", to: c.to, box: c.box };
     }
-    if (!isPlace(c.place) || !["own", "release", "update", "gone", "fixed", "ticket", "report", "contact", "edit", "step"].includes(c.type)) return null;
+    if (!isPlace(c.place) || !["own", "release", "update", "gone", "fixed", "ticket", "report", "contact", "step"].includes(c.type)) return null;
     // One slot per person per place, so a later release replaces the claim.
     if ((c.type === "own" || c.type === "release") && d !== ns + ":own:" + c.place) return null;
     if ((c.type === "update" || c.type === "gone") && !d.startsWith(ns + ":upd:" + c.place + ":")) return null;
     const ref = isHex(c.ref) ? c.ref : "";
     if (["fixed", "ticket", "report"].includes(c.type) && (!ref || d !== `${ns}:${c.type}:${ref}`)) return null;
-    if (c.type === "contact" && (!(isContact(c.contact) || isHex(c.contact)) || typeof c.ok !== "boolean" || d !== `${ns}:contact:${c.contact}`)) return null;
-    if (c.type === "edit" && (!isContact(c.contact) || d !== `${ns}:edit:${c.place}:${c.contact}`)) return null;
+    if (c.type === "contact" && (!isContact(c.contact) || typeof c.ok !== "boolean" || d !== `${ns}:contact:${c.contact}`)) return null;
     if (c.type === "step" && (!ref || !d.startsWith(`${ns}:step:${ref}:`))) return null;
     const lat = Number(c.lat), lon = Number(c.lon);
     if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return null;
@@ -119,7 +105,6 @@ export function parse(ev, now, ns) {
     if (c.type === "ticket") Object.assign(r, { no: clean(c.no, 30), since: happened(c.since, ev.created_at) });
     // An unknown or missing "how" means the entry was removed.
     if (c.type === "step") Object.assign(r, { how: HOW.includes(c.how) ? c.how : "", who: clean(c.who, 80), result: RESULT.includes(c.result) ? c.result : "", when: happened(c.when, ev.created_at) });
-    if (c.type === "edit") Object.assign(r, { contact: c.contact, ...editFields(c) });
     if (c.type === "own" || c.type === "release") r.terms = terms(c, ev.created_at);
     return r;
   } catch (e) { return null; }
@@ -232,29 +217,11 @@ export function score(open, now) {
 const label = n => n >= 8 ? "Good" : n >= 5 ? "Fair" : "Bad";
 
 /* Did this contact reach the right person? One vote each; the majority decides, and a tie or no
-   votes means unverified. `key` is the phone's digits, or the id of an edit, so a changed edit starts afresh. */
+   votes means unverified. `key` is the phone's digits. */
 export function verified(store, key, skip) {
   const v = [...store.values()].filter(r => r.type === "contact" && r.contact === key && !skip(r)), yes = v.filter(r => r.ok).length;
   return { yes, no: v.length - yes, ok: yes > v.length - yes };
 }
-/* Votes on an edit never count the editor's own. */
-export const editVotes = (store, edit, skip) => verified(store, edit.id, r => skip(r) || r.by === edit.by);
-
-/* The correction to show for a contact, or null. An owner's edit applies on their own place at once.
-   Elsewhere it needs someone else's confirmation, or one claim could redirect a whole ward's calls. */
-export function contactEdit(store, contact, place, owned, skip) {
-  const live = [...store.values()].filter(r => {
-    if (r.type !== "edit" || r.contact !== contact || !r.phone || skip(r)) return false;
-    const o = owned.get(r.place);
-    return !!o && o.by === r.by && o.at <= r.at;
-  });
-  const mine = live.find(r => r.place === place);
-  if (mine) return mine;
-  if (verified(store, contact, skip).ok) return null;
-  const net = r => { const v = editVotes(store, r, skip); return v.yes - v.no; };
-  return live.map(r => ({ r, n: net(r) })).filter(x => x.n > 0).sort((a, b) => b.n - a.n || b.r.at - a.r.at).map(x => x.r)[0] || null;
-}
-
 export function message(o) {
   const where = [o.title, o.ward && "Ward " + o.ward, o.city].filter(Boolean).join(", ");
   return ["Namaskara,", "",

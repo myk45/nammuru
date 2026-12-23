@@ -4,7 +4,6 @@ import { BRIDGE, GEOCODER, TESTING } from "./config.js";
 import { $, el, plural, toast } from "./dom.js";
 import { hidden, loadBlocks, onChange, owned, records } from "./store.js";
 import { openLink } from "./gate.js";
-import { editCells } from "./contacts.js";
 import * as map from "./map.js";
 import * as messages from "./messages.js";
 import * as net from "./net.js";
@@ -66,7 +65,7 @@ const cellOf = r => core.geohash(r.lat, r.lon, 4);
 function follow() {
   const [w, s, e, n] = map.bounds(), c = map.center(), view = map.zoom() < FAR ? [] : core.cells(w, s, e, n);
   // My own places are always followed, so their issues show in My places.
-  net.followCells([...(view.length > MOST_CELLS ? [] : view), ...places.myClaims().map(cellOf), ...editCells(r => places.cityAt(r.lon, r.lat), cellOf)]);
+  net.followCells([...(view.length > MOST_CELLS ? [] : view), ...places.myClaims().map(cellOf)]);
   const city = places.cityAt(c.lng, c.lat);
   if (city) Promise.all([places.wards(city.id), places.officials(city.id)]).then(([list, off]) => {
     if (drawn !== city.id) { drawn = city.id; map.drawWards(list, w => `${off.wards[w.index].no} ${off.wards[w.index].name}`); }
