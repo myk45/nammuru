@@ -4,6 +4,11 @@ const Core = (() => {
   const APP = "streetkeeper";
   const KIND = 30078;            // NIP-78 application data
   const MAX = 500;
+  // Photos may only come from these hosts, so a post cannot point phones at a tracker.
+  const HOSTS = ["blossom.primal.net", "nostr.download", "nostr.media", "cdn.nostrcheck.me", "files.sovbit.host"];
+  // How much each open problem takes off a score of 10.
+  const WEIGHT = { "Pothole": 3, "Open drain": 3, "Sewage": 3, "Waterlogging": 2, "Broken footpath": 2, "Streetlight": 2, "Lighting": 2, "Garbage": 2,
+    "Fallen tree": 2, "Encroachment": 2, "Broken fence": 1, "No shelter": 2, "Broken seat": 1, "No signboard": 1, "Broken equipment": 2, "Plants dying": 1, "Locked gate": 2, "Toilet": 2, "Other": 1 };
   const LAUNCH = 1797984000;     // no claim can be older than the app itself
 
   const GH = "0123456789bcdefghjkmnpqrstuvwxyz";
@@ -40,20 +45,35 @@ const Core = (() => {
   const clean = (s, n) => String(s == null ? "" : s).replace(/[\u0000-\u0008\u000b-\u001f\u202a-\u202e\u2066-\u2069]/g, "").trim().slice(0, n);
   const PLACE = /^(way|node|relation)\/\d{1,14}$/;
 
+  function body(c) {
+    let text = clean(c.text, MAX), issues = Array.isArray(c.issues) ? [...new Set(c.issues)].filter(i => Object.hasOwn(WEIGHT, i)).slice(0, 8) : null;
+    if (!issues) {                 // posts from 0.1 look like "Pothole, Garbage: details"
+      const [head, ...rest] = text.split(": "), got = head.split(", ");
+      issues = got.every(i => Object.hasOwn(WEIGHT, i)) ? got : [];
+      if (issues.length) text = rest.join(": ");
+    }
+    const g = c.img, at = g && Array.isArray(g.at) ? g.at.filter(h => HOSTS.includes(h)).slice(0, 3) : [];
+    return { text, issues, img: at.length && /^[0-9a-f]{64}$/.test(g.sha) ? { sha: g.sha, at } : null };
+  }
+  const photoURL = (img, i = 0) => `https://${img.at[i]}/${img.sha}.jpg`;
+
   /* Relay data is untrusted: return a checked record or null. */
   function parse(ev, now, ns) {
     try {
       if (ev.kind !== KIND || ev.content.length > 4000) return null;
       if (!ev.tags.some(t => t[0] === "t" && t[1] === ns)) return null;
       const d = (ev.tags.find(t => t[0] === "d") || [])[1] || "", c = JSON.parse(ev.content);
-      if (!PLACE.test(c.place) || !["own", "release", "update"].includes(c.type)) return null;
+      if (!PLACE.test(c.place) || !["own", "release", "update", "gone", "fixed", "report"].includes(c.type)) return null;
       // One slot per person per place, so a later release replaces the claim.
-      if (c.type !== "update" && d !== ns + ":own:" + c.place) return null;
+      if ((c.type === "own" || c.type === "release") && d !== ns + ":own:" + c.place) return null;
+      if ((c.type === "update" || c.type === "gone") && !d.startsWith(ns + ":upd:" + c.place + ":")) return null;
+      const ref = /^[0-9a-f]{64}$/.test(c.ref) ? c.ref : "";
+      if ((c.type === "fixed" || c.type === "report") && (!ref || d !== `${ns}:${c.type}:${ref}`)) return null;
       if (ev.created_at > now + 600 || ev.created_at < LAUNCH) return null;
       const lat = Number(c.lat), lon = Number(c.lon);
       if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return null;
       return { id: ev.id, by: ev.pubkey, at: ev.created_at, d, type: c.type, place: c.place, lat, lon,
-        title: clean(c.title, 120), name: clean(c.name, 30) || autoName(ev.pubkey), text: clean(c.text, MAX) };
+        title: clean(c.title, 120), name: clean(c.name, 30) || autoName(ev.pubkey), ...body(c), ref };
     } catch (e) { return null; }
   }
 
@@ -76,14 +96,32 @@ const Core = (() => {
     return m;
   }
 
+  /* Open reports for a place, newest first. A report closes when its author, or
+     someone who owned the place at that time, marks it fixed. */
+  function openIssues(store, same, hidden) {
+    const all = [...store.values()].filter(r => same(r.place));
+    const may = f => p => p.by === f.by || all.some(r => r.by === f.by && ((r.type === "own" && r.at <= f.at) || (r.type === "release" && r.at >= f.at)));
+    const fixes = all.filter(r => r.type === "fixed");
+    return all.filter(r => r.type === "update" && !hidden(r) && !fixes.some(f => f.ref === r.id && may(f)(r))).sort((a, b) => b.at - a.at);
+  }
+  /* 10 is a place with nothing wrong. Each kind of problem counts once however many
+     people report it, plus one point if anything has waited over 30 days. */
+  function score(open, now) {
+    const kinds = new Set(open.flatMap(r => r.issues.length ? r.issues : ["Other"]));
+    let n = 10; kinds.forEach(k => { n -= WEIGHT[k]; });
+    if (open.some(r => now - r.at > 30 * 86400)) n--;
+    n = Math.max(0, n);
+    return { n, label: n >= 8 ? "Good" : n >= 5 ? "Fair" : "Bad" };
+  }
+
   function message(o) {
     const where = [o.title, o.ward && "Ward " + o.ward, o.city].filter(Boolean).join(", ");
     return ["Namaskara,", "",
       o.mine ? `I am the citizen caretaker of ${where}.` : `I am writing about ${where}.`,
       o.issues.length ? "Problem: " + o.issues.join(", ") + "." : "",
-      o.text, `Location: https://www.google.com/maps?q=${o.lat.toFixed(5)},${o.lon.toFixed(5)}`, "",
+      o.text, o.photo ? "Photo: " + o.photo : "", `Location: https://www.google.com/maps?q=${o.lat.toFixed(5)},${o.lon.toFixed(5)}`, "",
       "Please let me know when this can be attended to. Thank you."].filter((l, i, a) => l || (i && a[i - 1])).join("\n");
   }
 
-  return { APP, KIND, MAX, geohash, cells, autoName, clean, parse, add, owners, message };
+  return { APP, KIND, MAX, HOSTS, WEIGHT, photoURL, openIssues, score, geohash, cells, autoName, clean, parse, add, owners, message };
 })();

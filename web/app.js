@@ -58,7 +58,7 @@
   let owned = new Map(), subbed = new Set(), pending = null;
   function changed() {
     if (pending) return;
-    pending = setTimeout(() => { pending = null; owned = Core.owners(store); paint(); if (sel) renderSoft(); }, 80);
+    pending = setTimeout(() => { pending = null; owned = Core.owners(new Map([...store].filter(([, r]) => !blocked.people.has(r.by)))); paint(); if (sel) renderSoft(); }, 80);
   }
   function take(ev) {
     const r = Core.parse(ev, Date.now() / 1000, NS);
@@ -79,21 +79,68 @@
   function listenMine() {
     pool.subscribeMany(RELAYS, [{ kinds: [Core.KIND], "#t": [NS], authors: [me], limit: 1000 }], { onevent: take });
   }
-  async function send(type, p, text) {
-    const slot = NS + ":own:" + p.id;
-    const prev = store.get(me + "|" + slot);
+  /* x: { text, issues, img } for a post, { ref } for fixed/report, { d } to blank out an own post. */
+  async function send(type, p, x = {}) {
     const now = Math.floor(Date.now() / 1000);
-    const at = type === "update" ? now : Math.max(now, prev ? prev.at + 1 : 0);
-    const d = type === "update" ? NS + ":upd:" + p.id + ":" + Date.now() : slot;
+    const d = x.d || (type === "update" ? `${NS}:upd:${p.id}:${Date.now()}` : x.ref ? `${NS}:${type}:${x.ref}` : `${NS}:own:${p.id}`);
+    const prev = store.get(me + "|" + d);
+    const at = Math.max(now, prev ? prev.at + 1 : 0);
     const tags = [["d", d], ["t", NS], ["g", Core.geohash(p.lat, p.lon, 4)]];
     if (NS !== Core.APP) tags.push(["expiration", String(now + 86400)]);
     const ev = N.finalizeEvent({ kind: Core.KIND, created_at: at, tags,
-      content: JSON.stringify({ v: 1, type, place: p.id, title: p.title, name: myName(), text: text || "",
-        lat: +p.lat.toFixed(5), lon: +p.lon.toFixed(5) }) }, sk);
-    const tries = pool.publish(RELAYS, ev).map(x => Promise.race([x, new Promise((_, no) => setTimeout(() => no(new Error("timeout")), 9000))]));
+      content: JSON.stringify({ v: 2, type, place: p.id, title: p.title, name: myName(), text: x.text || "",
+        issues: x.issues, img: x.img || undefined, ref: x.ref, lat: +p.lat.toFixed(5), lon: +p.lon.toFixed(5) }) }, sk);
+    const tries = pool.publish(RELAYS, ev).map(q => Promise.race([q, new Promise((_, no) => setTimeout(() => no(new Error("timeout")), 9000))]));
     await Promise.any(tries);          // saved once any relay accepts it
     take(ev);
   }
+
+  /* ---------- photos on public Blossom hosts ---------- */
+  const auth = (verb, sha) => "Nostr " + btoa(JSON.stringify(N.finalizeEvent({ kind: 24242, created_at: Math.floor(Date.now() / 1000) - 5,
+    content: verb + " photo", tags: [["t", verb], ["x", sha], ["expiration", String(Math.floor(Date.now() / 1000) + 600)]] }, sk)));
+  /* Redrawing on a canvas shrinks the photo and drops its GPS and camera metadata. */
+  async function shrink(file) {
+    const u = URL.createObjectURL(file);
+    try {
+      const i = new Image(); i.src = u; await i.decode();
+      const k = Math.min(1, 1280 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement("canvas");
+      c.width = Math.round(i.naturalWidth * k); c.height = Math.round(i.naturalHeight * k);
+      c.getContext("2d").drawImage(i, 0, 0, c.width, c.height);
+      return await new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error("encode")), "image/jpeg", 0.72));
+    } finally { URL.revokeObjectURL(u); }
+  }
+  /* Keep two copies, trying hosts in order until two accept. One is enough to go on. */
+  async function upload(blob) {
+    const sha = hex(new Uint8Array(await crypto.subtle.digest("SHA-256", await blob.arrayBuffer()))), at = [], queue = [...Core.HOSTS];
+    const worker = async () => {
+      while (queue.length && at.length < 2) {
+        const h = queue.shift();
+        try {
+          const r = await fetch(`https://${h}/upload`, { method: "PUT", body: blob, headers: { Authorization: auth("upload", sha), "Content-Type": "image/jpeg" }, signal: AbortSignal.timeout(20000) });
+          // Some hosts recompress; a changed file has another address, so it is no use as a copy.
+          if (r.ok && (await r.json()).sha256 === sha) { at.push(h); return; }
+        } catch (e) { /* try the next host */ }
+      }
+    };
+    await Promise.all([worker(), worker()]);
+    if (!at.length) throw new Error("no host");
+    return { sha, at };
+  }
+  // A photo still used by one of my live reports must stay.
+  const used = (img, but) => [...store.values()].some(r => r.by === me && r.type === "update" && r.id !== but && r.img && r.img.sha === img.sha);
+  const erase = (img, but) => used(img, but) ? Promise.resolve() : Promise.allSettled(img.at.map(h => fetch(`https://${h}/${img.sha}`, { method: "DELETE", headers: { Authorization: auth("delete", img.sha) } })));
+
+  /* ---------- moderation: hidden on this device, or blocked for everyone ---------- */
+  const mute = new Set(JSON.parse(localStorage.getItem("sk.hidden") || "[]"));
+  let blocked = { posts: new Set(), people: new Set(), photos: new Set() };
+  async function loadBlocks() {
+    // Read from the site, so a block also reaches phones that have not updated.
+    const b = await getJSON((location.hostname === "streetkeeper.invalid" ? WEB : "") + "blocklist.json");
+    blocked = { posts: new Set(b.posts), people: new Set(b.people), photos: new Set(b.photos) };
+    changed();
+  }
+  const hidden = r => mute.has(r.id) || blocked.posts.has(r.id) || blocked.people.has(r.by) || (r.img && blocked.photos.has(r.img.sha));
+  function hide(r) { mute.add(r.id); localStorage.setItem("sk.hidden", JSON.stringify([...mute].slice(-500))); }
 
   /* ---------- map ---------- */
   const start = (() => {
@@ -194,14 +241,16 @@
     const col = ["match", ["get", "own"], 2, "#ffc914", 1, "#0b7a4b", "#7d8aa3"];
     const w = (a, b, c) => ["interpolate", ["linear"], ["zoom"], 14, a, 16, b, 19, c];
     const line = ["==", ["geometry-type"], "LineString"], poly = ["==", ["geometry-type"], "Polygon"], pt = ["==", ["geometry-type"], "Point"];
+    const pick0 = ["match", ["get", "own"], 0, "#f57c00", "#2f6fed"];   // orange: nobody owns it yet
     const round = { "line-cap": "round", "line-join": "round" };
     map.addLayer({ id: "area", type: "fill", source: "places", filter: poly, paint: { "fill-color": ["match", ["get", "own"], 2, "#ffc914", 1, "#0b7a4b", ["match", ["get", "kind"], "lake", "#6fb1d6", "#8cc59a"]], "fill-opacity": 0.4 } });
     map.addLayer({ id: "road", type: "line", source: "places", filter: ["all", line, ["==", ["get", "own"], 0]], layout: round, paint: { "line-color": "#7d8aa3", "line-opacity": 0.5, "line-width": w(1.2, 3, 8) } });
     map.addLayer({ id: "road-case", type: "line", source: "places", filter: ["all", line, [">", ["get", "own"], 0]], layout: round, paint: { "line-color": ["match", ["get", "own"], 2, "#14213d", "#0b7a4b"], "line-width": w(4, 7, 13) } });
     map.addLayer({ id: "road-mine", type: "line", source: "places", filter: ["all", line, ["==", ["get", "own"], 2]], paint: { "line-color": "#ffc914", "line-width": w(3, 5, 10), "line-dasharray": [2, 2] } });
-    map.addLayer({ id: "sel-case", type: "line", source: "sel", filter: ["any", line, poly], layout: round, paint: { "line-color": "#2f6fed", "line-opacity": 0.45, "line-width": w(10, 15, 24) } });
+    map.addLayer({ id: "sel-case", type: "line", source: "sel", filter: ["any", line, poly], layout: round, paint: { "line-color": pick0, "line-opacity": ["match", ["get", "own"], 0, 0.95, 0.45], "line-width": ["interpolate", ["linear"], ["zoom"], 14, ["match", ["get", "own"], 0, 5, 10], 16, ["match", ["get", "own"], 0, 8, 15], 19, ["match", ["get", "own"], 0, 15, 24]] } });
+    map.addLayer({ id: "sel-area", type: "fill", source: "sel", filter: ["all", poly, ["==", ["get", "own"], 0]], paint: { "fill-color": "#f57c00", "fill-opacity": 0.45 } }, "sel-case");
     map.addLayer({ id: "point", type: "circle", source: "places", minzoom: 15, filter: pt, paint: { "circle-radius": w(3, 5, 9), "circle-color": col, "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } });
-    map.addLayer({ id: "sel-pt", type: "circle", source: "sel", filter: pt, paint: { "circle-radius": 14, "circle-color": "#2f6fed", "circle-opacity": 0.4 } });
+    map.addLayer({ id: "sel-pt", type: "circle", source: "sel", filter: pt, paint: { "circle-radius": 13, "circle-color": pick0, "circle-opacity": ["match", ["get", "own"], 0, 0.9, 0.4] } });
     map.addLayer({ id: "dots", type: "circle", source: "dots", maxzoom: MIN, paint: { "circle-radius": 6, "circle-color": col, "circle-stroke-color": "#14213d", "circle-stroke-width": 1.5 } });
     try { cities = await getJSON("data/cities.json"); } catch (e) { toast("Could not load city data. Check your connection.", true); }
     map.on("moveend", () => {
@@ -210,6 +259,7 @@
       refresh();
     });
     listenMine();
+    loadBlocks().catch(() => {});
     await refresh();
     if (start.place) {
       const p = places.get(alias.get(start.place)) || await fromOSM({ lng: start.center[0], lat: start.center[1] }, start.place);
@@ -280,10 +330,11 @@
     lake: ["Garbage", "Sewage", "Encroachment", "Broken fence", "Lighting"],
     "bus stop": ["No shelter", "Broken seat", "Garbage", "Lighting", "No signboard"],
     other: ["Garbage", "Lighting", "Broken equipment", "Plants dying", "Locked gate", "Toilet"] };
-  let draft = { issues: new Set(), text: "" }, stale = false;
+  const fresh = () => ({ issues: new Set(), text: "", photo: null });
+  let draft = fresh(), stale = false;
 
   function select(p) {
-    sel = p; draft = { issues: new Set(), text: "" };
+    sel = p; draft = fresh();
     history.replaceState(null, "", location.search + `#${p.id}@${p.lat.toFixed(5)},${p.lon.toFixed(5)}`);
     paint(); render(); $("sheet").scrollTop = 0;
     // On phones the sheet covers the lower map, so lift the place into the visible strip.
@@ -307,6 +358,19 @@
   }
   $("body").addEventListener("focusout", () => setTimeout(() => { if (stale && sel) { stale = false; renderSoft(); } }, 200));
 
+  const ICON = {
+    Call: "M6.600 10.800a15 15 0 0 0 6.600 6.600l2.200-2.200a1 1 0 0 1 1-.25 11.400 11.400 0 0 0 3.600.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.500a1 1 0 0 1 1 1c0 1.250.2 2.450.57 3.570a1 1 0 0 1-.25 1z",
+    WhatsApp: "M12 2a10 10 0 0 0-8.600 15L2 22l5.100-1.300A10 10 0 1 0 12 2zm0 18a8 8 0 0 1-4.200-1.200l-.3-.2-3 .8.8-2.900-.2-.3A8 8 0 1 1 12 20zm4.500-6c-.25-.12-1.450-.7-1.700-.8-.2-.1-.4-.12-.55.12l-.75.950c-.15.15-.3.180-.5.060a6.600 6.600 0 0 1-3.300-2.900c-.25-.4.25-.4.700-1.300.1-.15.050-.3 0-.4l-.750-1.800c-.2-.5-.4-.4-.55-.4h-.5a.9.900 0 0 0-.65.300A2.700 2.700 0 0 0 7 9.900c0 1.600 1.200 3.100 1.350 3.300s2.300 3.500 5.600 4.900c2.100.8 2.900.9 3.900.7.600-.1 1.450-.6 1.650-1.200s.2-1.050.150-1.150-.3-.2-.55-.3z",
+    SMS: "M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 1-2zm3 6v2h2V9zm4 0v2h2V9zm4 0v2h2V9z",
+    Email: "M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm9 8 8-5.500V7l-8 5-8-5v.5z",
+    Camera: "M9 4 7.500 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.500L15 4zm3 4.500a4.500 4.500 0 1 1 0 9 4.500 4.500 0 0 1 0-9z" };
+  function icon(n) {
+    const S = "http://www.w3.org/2000/svg", v = document.createElementNS(S, "svg"), p = document.createElementNS(S, "path");
+    v.setAttribute("viewBox", "0 0 24 24"); v.setAttribute("aria-hidden", "true"); p.setAttribute("d", ICON[n]); p.setAttribute("fill", "currentColor");
+    v.append(p); return v;
+  }
+  const base64 = b => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result.split(",")[1]); f.onerror = no; f.readAsDataURL(b); });
+
   let turn = 0;
   async function render() {
     const p = sel, my = ++turn;
@@ -315,100 +379,133 @@
     if (p.city) try { off = await officials(p.city); } catch (e) { failed = true; }
     if (my !== turn || sel !== p) return;
     const w = off && off.wards[p.ward], o = ownerOf(p), mine = !!o && o.by === me;
-    const type = p.kind === "road" ? (p.sub ? p.sub.replace("_", " ") + " road" : "road") : p.kind;
-    const cap = s => s[0].toUpperCase() + s.slice(1);
-    const act = (b, f) => async () => {
+    const act = (b, f) => { b.onclick = async () => {
       b.disabled = true;
       try { await f(); } catch (e) { toast("Could not save. Check your connection and try again.", true); }
-      b.disabled = false;
-    };
+      b.disabled = d.posted && b === post;
+    }; return b; };
+
+    const open = Core.openIssues(store, id => (alias.get(id) || id) === p.id, hidden);
     const own = el("div", { class: "owner" + (o ? " taken" : "") });
     if (!o) {
-      const b = btn(`Own this ${p.kind}`, "main", null);
-      b.onclick = act(b, async () => { await send("own", p); toast(`${p.title} is yours to look after.`); });
-      own.append(el("strong", {}, "No owner yet"), el("p", {}, `Take charge: keep an eye on it, post updates, and push officials to fix it.`), b);
+      own.append(el("strong", {}, "No owner yet"), act(btn(`Own this ${p.kind}`, "main"), async () => { await send("own", p); toast(`${p.title} is yours to look after.`); }));
     } else {
-      own.append(el("strong", {}, mine ? "You own this" : `Owned by ${o.name}`), el("p", { class: "sub" }, "Since " + ago(o.at)));
-      if (mine) {
-        const b = btn("Give up ownership", "quiet", null);
-        b.onclick = act(b, async () => { if (confirm(`Give up ${p.title}? Someone else can then take it.`)) { await send("release", p); toast("Released."); } });
-        own.append(b);
-      }
+      const s = Core.score(open, Date.now() / 1000);
+      own.append(el("div", {}, el("strong", {}, mine ? "You own this" : `Owned by ${o.name}`), el("p", { class: "sub" }, "Since " + ago(o.at)),
+          mine && act(btn("Give up ownership", "quiet"), async () => { if (confirm(`Give up ${p.title}? Someone else can then take it.`)) { await send("release", p); toast("Released."); } })),
+        el("div", { class: "score " + s.label.toLowerCase(), role: "img", "aria-label": `Condition ${s.n} out of 10, ${s.label}` }, el("b", {}, String(s.n)), el("span", {}, "/10"), el("em", {}, s.label)));
     }
 
-    const box = el("textarea", { placeholder: "Add details (optional)", maxlength: Core.MAX, "aria-label": "Details", on: { input: () => { draft.text = box.value; links(); } } });
+    const issue = r => {
+      const author = r.by === me, row = el("div", { class: "links" });
+      if (author || mine) row.append(act(btn("Mark fixed", "small"), async () => { await send("fixed", p, { ref: r.id }); toast("Marked as fixed."); }));
+      if (author) row.append(act(btn("Delete", "small quiet"), async () => {
+        if (!confirm("Delete this report and its photo?")) return;
+        await send("gone", p, { d: r.d }); if (r.img) await erase(r.img, r.id); toast("Deleted.");
+      }));
+      else row.append(btn("Hide", "small quiet", () => { hide(r); render(); }), act(btn("Flag", "small quiet"), async () => {
+        if (!confirm("Flag this as abusive or private? It will be hidden for you and sent for review.")) return;
+        await send("report", p, { ref: r.id }); hide(r); render(); toast("Flagged for review.");
+      }));
+      return el("li", {}, r.img && photo(r.img), el("div", {}, el("b", {}, r.issues.join(", ") || "Other"), r.text && el("p", {}, r.text), el("span", { class: "sub" }, `${r.name}, ${ago(r.at)}`), row));
+    };
+    function photo(img) {
+      let i = 0;
+      const pic = el("img", { src: Core.photoURL(img), alt: "Photo of the problem", loading: "lazy", referrerpolicy: "no-referrer" });
+      const a = el("a", { href: Core.photoURL(img), target: "_blank", rel: "noopener noreferrer", class: "thumb" }, pic);
+      pic.onerror = () => { if (++i < img.at.length) { pic.src = a.href = Core.photoURL(img, i); } else a.remove(); };
+      return a;
+    }
+
+    const d = draft;
+    // Changing a report that was already posted starts a new one.
+    const edited = () => { if (d.posted) { d.posted = false; post.disabled = false; post.textContent = "Report issue"; } links(); };
+    const box = el("textarea", { placeholder: "Details (optional)", maxlength: Core.MAX, "aria-label": "Details", on: { input: () => { d.text = box.value; edited(); } } });
     box.value = draft.text;
     const chips = el("div", { class: "chips" }, (ISSUES[p.kind] || ISSUES.other).map(i => el("button", { type: "button", class: "chip", "aria-pressed": String(draft.issues.has(i)),
-      on: { click: e => { draft.issues[draft.issues.has(i) ? "delete" : "add"](i); e.currentTarget.setAttribute("aria-pressed", String(draft.issues.has(i))); links(); } } }, i)));
-    const msg = () => Core.message({ title: p.title, ward: w && `${w.no} ${w.name}`, city: w && `Bengaluru ${w.corp}`, mine, issues: [...draft.issues], text: draft.text.trim(), lat: p.lat, lon: p.lon });
+      on: { click: e => { d.issues[d.issues.has(i) ? "delete" : "add"](i); e.currentTarget.setAttribute("aria-pressed", String(d.issues.has(i))); edited(); } } }, i)));
+
+    const file = el("input", { type: "file", accept: "image/*", hidden: true, on: { change: () => { if (file.files[0]) addPhoto(d, p, file.files[0]); } } });
+    const ph = d.photo, shot = el("div", { class: "shot" });
+    if (!ph) shot.append(btn([icon("Camera"), "Add photo"], "cam", () => file.click()), file);
+    else shot.append(el("img", { src: ph.url, alt: "Your photo" }), el("div", {}, el("span", { class: "sub" }, ph.state === "busy" ? "Uploading…" : ph.state === "bad" ? "Upload failed" : "Photo added. Anyone can see it."),
+      el("div", { class: "links" }, ph.state === "bad" && btn("Try again", "small", () => push(d, p)), btn("Remove", "small quiet", () => { d.photo = null; if (ph.img) erase(ph.img); if (d.posted) d.posted = false; render(); }))));
+
+    const msg = () => Core.message({ title: p.title, ward: w && `${w.no} ${w.name}`, city: w && `Bengaluru ${w.corp}`, mine, issues: [...d.issues], text: d.text.trim(),
+      photo: d.photo && d.photo.img ? Core.photoURL(d.photo.img) : "", lat: p.lat, lon: p.lon });
+    const subject = () => `${p.title}: ${[...d.issues].join(", ") || "needs attention"}`;
     const live = [];
-    function links() {
-      const m = encodeURIComponent(msg()), s = encodeURIComponent(`${p.title}: ${[...draft.issues].join(", ") || "needs attention"}`);
-      live.forEach(([a, f]) => a.setAttribute("href", f(m, s)));
+    function links() { live.forEach(([a, f]) => a.setAttribute("href", f(encodeURIComponent(msg()), encodeURIComponent(subject())))); }
+    function contact(label, f, c) {
+      const a = el("a", { class: "act " + label.toLowerCase(), rel: "noopener" }, icon(label), label);
+      if (label !== "Call") a.addEventListener("click", async e => {
+        const q = d.photo;
+        if (!q) return;
+        const app = window.SkAndroid && window.SkAndroid.sendPhoto && label !== "SMS";
+        if (q.state === "busy" && !app) { e.preventDefault(); return toast("Your photo is still uploading. Try again in a moment."); }
+        if (q.state === "bad" && !app) toast("The photo did not upload, so it is not in this message.", true);
+        if (!app) return;
+        e.preventDefault();          // the phone app attaches the picture itself
+        window.SkAndroid.sendPhoto(label, label === "Email" ? c.email : c.phone.slice(1), subject(), msg(), await base64(q.blob), a.href);
+      });
+      live.push([a, f]); return a;
     }
-    const link = (label, f) => { const a = el("a", { class: "btn", rel: "noopener" }, label); live.push([a, f]); return a; };
-    function person(role, name, note, c) {
-      const row = el("div", { class: "row" });
-      if (c.phone) row.append(link("Call", () => "tel:" + c.phone));
-      if (c.mobile) row.append(link("WhatsApp", m => `https://wa.me/${c.phone.slice(1)}?text=${m}`), link("SMS", m => `sms:${c.phone}?body=${m}`));
-      if (c.email) row.append(link("Email", (m, s) => `mailto:${c.email}?subject=${s}&body=${m}`));
-      return el("div", { class: "person" }, el("span", { class: "sub" }, role), el("b", {}, name), note && el("span", { class: "sub" }, note), row.children.length ? row : null);
-    }
+    const person = (role, c) => el("div", { class: "person" }, el("b", {}, c.name), el("span", { class: "sub" }, role), el("div", { class: "acts" },
+      contact("Call", () => "tel:" + c.phone, c), contact("WhatsApp", m => `https://wa.me/${c.phone.slice(1)}?text=${m}`, c),
+      contact("SMS", m => `sms:${c.phone}?body=${m}`, c), c.email && contact("Email", (m, s) => `mailto:${c.email}?subject=${s}&body=${m}`, c)));
     const people = [];
     if (w) {
-      const seen = new Set();
-      for (const [e, work, status] of p.works) {
-        const g = off.engineers[e]; seen.add(e);
-        people.push(person("Engineer in charge of work on this road", g.name, `${work}${status ? " (" + status + ")" : ""}`, { ...g, mobile: true }));
-      }
-      for (const x of w.eng.filter(x => !seen.has(x.e)).slice(0, seen.size ? 1 : 2)) {
-        const g = off.engineers[x.e];
-        people.push(person(w.near ? "Nearest engineer on record" : "Ward engineer", g.name,
-          w.near ? `No public work on record in this ward. In charge of works in ${w.near}.` : `In charge of ${x.n} public work${x.n > 1 ? "s" : ""} in this ward`, { ...g, mobile: true }));
-      }
-      const a = off.mla[w.ac];
-      people.push(person(`MLA, ${w.acn}`, a.name, a.party, { ...a, mobile: true }));
-      people.push(person("Corporator", "No corporator", off.corporator_note, {}));
-      people.push(person("City corporation", `Bengaluru ${w.corp} control room`, null, { ...off.corporations[w.corp], mobile: true }));
-      people.push(person("Helpline", off.helpline.name + " " + off.helpline.phone, null, off.helpline));
+      const e = p.works.length ? p.works[0][0] : -1, we = w.eng.find(x => x.e !== e);
+      if (e >= 0) people.push(person("Engineer for this road", off.engineers[e]));
+      if (we) people.push(person(w.near ? "Nearest ward engineer" : "Ward engineer", off.engineers[we.e]));
+      people.push(person("MLA", off.mla[w.ac]));
     }
 
-    const ups = [...store.values()].filter(r => r.type === "update" && (alias.get(r.place) || r.place) === p.id).sort((a, b) => b.at - a.at).slice(0, 50);
-    const post = btn("Post publicly", "", null);
-    post.onclick = act(post, async () => {
-      const t = [[...draft.issues].join(", "), draft.text.trim()].filter(Boolean).join(": ");
-      if (!t) return toast("Pick a problem or write something first.", true);
-      await send("update", p, t.slice(0, Core.MAX)); draft = { issues: new Set(), text: "" }; toast("Posted."); render();
+    const post = act(btn("Report issue", "main"), async () => {
+      if (!d.issues.size && !d.text.trim() && !d.photo) return toast("Pick a problem or add a photo first.", true);
+      if (d.photo && d.photo.state !== "ok") return toast(d.photo.state === "busy" ? "Your photo is still uploading. Try again in a moment." : "The photo did not upload. Try again or remove it.", true);
+      await send("update", p, { text: d.text.trim(), issues: [...d.issues], img: d.photo && d.photo.img });
+      d.posted = true;               // keep the draft, so the contact buttons still carry it
+      toast("Reported. Now send it to an engineer below."); render();
     });
+    if (d.posted) { post.textContent = "Reported"; post.disabled = true; }
     const url = WEB + `#${p.id}@${p.lat.toFixed(5)},${p.lon.toFixed(5)}`;
-    const share = btn("Share", "", async () => {
+    const share = btn("Share", "", () => {
       const text = `${p.title} on Streetkeeper`;
       if (window.SkAndroid) window.SkAndroid.share(text + "\n" + url);
       else if (navigator.share) navigator.share({ title: text, url }).catch(() => {});
       else copy(url, "Link copied.");
     });
 
-    $("body").replaceChildren(
+    $("body").replaceChildren(...[
       el("h1", {}, p.title),
-      el("p", { class: "sub" }, cap(type), w ? ` in ward ${w.no}, ${w.name} (${w.corp})` : ""),
+      w && el("p", { class: "sub" }, `Ward ${w.no}, ${w.name}`),
       own,
-      el("h2", {}, "What needs fixing?"), chips, box, el("div", { class: "row" }, post, share),
-      ups.length ? el("h2", {}, "Updates") : "",
-      ups.length ? el("ul", { class: "list" }, ups.map(u => el("li", {}, u.text, el("div", { class: "sub" }, `${u.name}, ${ago(u.at)}`)))) : "",
-      el("h2", {}, "Who is in charge"),
-      w ? el("p", { class: "sub" }, "Your message is filled in for WhatsApp, SMS and email.") : "",
+      (o || open.length > 0) && el("h2", {}, open.length ? `Current issues (${open.length})` : "No current issues"),
+      open.length > 0 && el("ul", { class: "issues" }, open.slice(0, 30).map(issue)),
+      el("h2", {}, "Report a problem"), chips, shot, box, el("div", { class: "row" }, post, share),
+      el("h2", {}, "Contact"),
       ...(w ? people : [el("p", {}, failed ? "Contacts could not load. Check your connection and reopen this place." : "No officials are listed for this area yet. ",
-        failed ? "" : el("a", { href: REPO + "#add-your-city", target: "_blank", rel: "noopener" }, "Add your city"))]),
-      w ? el("p", { class: "src" }, "Sources: ",
-        el("a", { href: off.engineer_source.url, target: "_blank", rel: "noopener" }, "GBA Naksha"), ", ",
-        el("a", { href: off.mla_source.url, target: "_blank", rel: "noopener" }, "Karnataka Legislative Assembly"), ", ",
-        el("a", { href: off.corporation_source.url, target: "_blank", rel: "noopener" }, "GBA"), ". ",
-        el("a", { href: `${REPO}/issues/new?title=${encodeURIComponent(`Wrong contact: ${w.corp} ward ${w.no} ${w.name}`)}`, target: "_blank", rel: "noopener" }, "Report a wrong contact")) : "");
+        !failed && el("a", { href: REPO + "#add-your-city", target: "_blank", rel: "noopener" }, "Add your city"))])].filter(Boolean));
     links();
     $("sheet").hidden = false;
   }
+  function addPhoto(d, p, f) {
+    d.photo = { state: "busy", url: "", blob: null, img: null }; const q = d.photo;
+    if (d.posted) d.posted = false;
+    shrink(f).then(b => { q.blob = b; q.url = URL.createObjectURL(b); if (d.photo === q) push(d, p); },
+      () => { if (d.photo === q) d.photo = null; toast("That file could not be read as a photo.", true); if (sel === p) render(); });
+  }
+  async function push(d, p) {
+    const q = d.photo, keep = () => { if (sel === p && draft.photo === q) { const y = $("sheet").scrollTop; render().then(() => { $("sheet").scrollTop = y; }); } };
+    q.state = "busy"; keep();
+    try { q.img = await upload(q.blob); q.state = "ok"; } catch (e) { q.state = "bad"; }
+    if (d.photo !== q && q.img) erase(q.img);        // removed while uploading
+    keep();
+  }
 
   /* ---------- my places ---------- */
+  const ext = (href, t) => el("a", { href, target: "_blank", rel: "noopener" }, t);
   $("me").onclick = () => {
     sel = null; ++turn; paint(); $("hint").textContent = "";
     const mine = [...owned.values()].filter(r => r.by === me).sort((a, b) => b.at - a.at);
@@ -441,7 +538,9 @@
           } catch (e) { toast("That is not a valid key.", true); }
         })),
       el("h2", {}, "About"),
-      el("p", { class: "sub" }, "Owning a place here is a volunteer promise, not a legal right. Claims and posts are public and shared through open Nostr relays, so do not post private details. Map data © OpenStreetMap contributors."));
+      el("p", { class: "sub" }, "Owning a place here is a volunteer promise, not a legal right. Claims, reports and photos are public and kept on open Nostr relays and photo hosts, so do not post private details."),
+      el("p", { class: "sub" }, "Engineers are taken from public works on ", ext("https://gba.karnataka.gov.in/unified-gis-platform/map", "GBA Naksha"), ", MLAs from the ",
+        ext("https://kla.kar.nic.in/assembly/member/16membersaddress_eng.pdf", "Karnataka Legislative Assembly"), ". Map data © OpenStreetMap contributors. ", ext(REPO + "/issues/new?title=Wrong%20contact", "Report a wrong contact"), "."));
     $("sheet").hidden = false; $("sheet").scrollTop = 0;
   };
 

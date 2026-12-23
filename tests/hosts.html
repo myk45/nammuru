@@ -1,0 +1,12 @@
+<!DOCTYPE html><title>wait</title><script src="../web/vendor/nostr.bundle.js"></script><script>
+/* Which public Blossom hosts take an anonymous photo, serve it with CORS, and let us delete it? */
+(async()=>{const N=NostrTools,H=["blossom.primal.net","nostr.download","blossom.band","blossom.nostr.build","cdn.nostrcheck.me","24242.io","cdn.satellite.earth","nostr.media","files.sovbit.host","blossom.sector01.com","cdn.hzrd149.com","blossom.azzamo.net"];
+const sk=N.generateSecretKey(),hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
+const c=document.createElement("canvas");c.width=1280;c.height=960;const g=c.getContext("2d");for(let i=0;i<4000;i++){g.fillStyle=`hsl(${Math.random()*360} 40% 50%)`;g.fillRect(Math.random()*1280,Math.random()*960,60,60)}
+const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",.7)),sha=hex(await crypto.subtle.digest("SHA-256",await blob.arrayBuffer()));
+const auth=t=>"Nostr "+btoa(JSON.stringify(N.finalizeEvent({kind:24242,created_at:Math.floor(Date.now()/1000)-5,content:t+" photo",tags:[["t",t],["x",sha],["expiration",String(Math.floor(Date.now()/1000)+600)]]},sk)));
+const f=(u,o)=>fetch(u,{...o,signal:AbortSignal.timeout(15000)});
+window.out=["size "+blob.size];
+await Promise.all(H.map(async h=>{let s=h;try{const t=Date.now(),r=await f(`https://${h}/upload`,{method:"PUT",body:blob,headers:{Authorization:auth("upload"),"Content-Type":"image/jpeg"}});s+=` put ${r.status} ${Date.now()-t}ms`;
+if(!r.ok){s+=" "+(r.headers.get("x-reason")||(await r.text()).slice(0,90))}else{const j=await r.json();s+=(j.sha256===sha?" same-hash ":" CHANGED ")+j.url;const q=await f(`https://${h}/${sha}.jpg`);const b=await q.arrayBuffer();s+=` get ${q.status} ${q.headers.get("content-type")} intact=${hex(await crypto.subtle.digest("SHA-256",b))===sha}`;
+const im=await new Promise(z=>{const i=new Image;i.onload=()=>z(i.naturalWidth);i.onerror=()=>z("ERR");i.src=`https://${h}/${sha}.jpg`});s+=" img "+im;const d=await f(`https://${h}/${sha}`,{method:"DELETE",headers:{Authorization:auth("delete")}});s+=" del "+d.status}}catch(e){s+=" ERR "+e.message}window.out.push(s)}));document.title="done"})()</script>

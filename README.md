@@ -7,12 +7,26 @@ Take charge of a road, park, lake or bus stop in your city, and reach the people
 
 This is a prototype, starting with Bengaluru.
 
+| Nobody owns it: orange | Owned: score and current issues | Contact in one tap |
+|---|---|---|
+| ![An unowned road painted orange, with a problem and photo being added](docs/screenshots/report.png) | ![An owned road scoring 5 out of 10 with one open issue](docs/screenshots/owned.png) | ![Call, WhatsApp, SMS and Email buttons for the ward engineer and MLA](docs/screenshots/contact.png) |
+
+![The web version with an unowned road selected](docs/screenshots/desktop.png)
+
+<sub>Sample reports, not real ones. Road photo: [Gangaasoonu](https://commons.wikimedia.org/wiki/File:Roads_deformed_T_munnekollala_Bengaluru.jpg), CC BY-SA 4.0.</sub>
+
 ## How it works
 
 1. Tap a road, park, lake, bus stop, public toilet or market on the OpenStreetMap map.
-2. See who owns it. If nobody does, own it. There is no signup.
-3. Pick a problem and send it to the engineer, MLA or corporation by phone, WhatsApp, SMS or email. The message is written for you.
-4. Post public updates so neighbours can follow along.
+2. See who owns it. If nobody does, it turns orange and you can own it. There is no signup.
+3. Pick a problem and add a photo. Report it publicly, then call, WhatsApp, SMS or email the engineer or MLA. The message is written for you.
+4. The owner, or whoever reported an issue, marks it fixed.
+
+The Android app attaches the photo itself to WhatsApp and email. SMS and the web version send a link to it.
+
+### Score
+
+An owned place starts at 10. Each kind of open problem takes off 1 to 3 points, however many people report it, and one more point goes if any has waited over 30 days. 8 to 10 is good, 5 to 7 is fair, below 5 is bad. The weights are in `web/core.js`. A 10 means nobody has reported a problem, not that someone has inspected the road.
 
 "Owning" a place is a volunteer promise to look after it. It gives no legal right over it.
 
@@ -24,20 +38,24 @@ A road is all the connected pieces with the same name inside one ward, so each o
 |---|---|
 | Engineers | [GBA Naksha](https://gba.karnataka.gov.in/unified-gis-platform/map): engineer in charge of public works in the ward |
 | MLAs | [Karnataka Legislative Assembly member list](https://kla.kar.nic.in/assembly/member/16membersaddress_eng.pdf), 1 September 2026 |
-| Corporation control rooms, 1533 | [Greater Bengaluru Authority post](https://x.com/GBA_office/status/2102004396527902957) |
 | Corporators | None. The five corporations have not had an election yet |
 | Ward boundaries | 369 GBA wards (2025), [bharatlas](https://bharatlas.com/view/wards_bengaluru_gba), CC0 |
 
-GBA does not publish a ward-by-ward engineer list. The app infers it from who runs public works there. Where a ward has no works on record, it shows the nearest engineer in the same assembly constituency or zone, and says so. If a contact is wrong, please open an issue.
+GBA does not publish a ward-by-ward engineer list. The app infers it from who runs public works there. Where a ward has no works on record, it shows the nearest engineer in the same assembly constituency or zone, labelled "Nearest ward engineer". If a contact is wrong, please open an issue.
 
 ## Shared data and privacy
 
-There is no server. Claims and updates are small signed records on public [Nostr](https://nostr.com) relays. Your identity is a key pair created on your device.
+There is no server. Claims and reports are small signed records on public [Nostr](https://nostr.com) relays. Photos go to free public [Blossom](https://github.com/hzrd149/blossom) hosts, two copies each; the hosts set their own limits and may remove them. Your identity is a key pair created on your device.
 
-- Everything you claim or post is public, and relays may keep it after you delete it.
+- Everything you claim, report or photograph is public as soon as you add it. You can delete your own reports and photos, but copies may survive elsewhere.
+- Photos are shrunk on your device first, which removes their GPS position and camera details.
 - Clearing browser data or uninstalling the app loses your identity unless you copied your key from **My places**.
-- The first claim wins. Timestamps are set by the claimant's device, so a modified client could backdate a claim. Moderation and stronger claim checks are needed before a wide launch.
-- The app contacts OpenFreeMap (map tiles), Nominatim (search), Overpass (taps outside Bengaluru) and the relays.
+- The first claim wins. Timestamps are set by the claimant's device, so a modified client could backdate a claim. Stronger claim checks and a server of our own are needed before a wide launch.
+- The app contacts OpenFreeMap (map tiles), Nominatim (search), Overpass (taps outside Bengaluru), the relays and the photo hosts.
+
+### Moderation
+
+Anyone can **Hide** a report on their own device or **Flag** it. Flagged reports are listed at [moderate.html](https://myk45.github.io/streetkeeper/moderate.html). To hide one for everyone, including people using the Android app, add its id to `web/blocklist.json` and push. This hides it in Streetkeeper but does not delete it from the public hosts.
 
 ## Add your city
 
@@ -46,7 +64,7 @@ Outside Bengaluru the map and ownership already work, using live OpenStreetMap l
 1. Write a builder like `tools/build_bengaluru.py` that produces `web/data/<city>/officials.json`, `wards.geojson` and the `t/` tiles.
 2. Add the city to `web/data/cities.json`.
 
-`officials.json` and some labels in `web/app.js` (helpline, corporation, corporator) still follow Bengaluru's structure and will need generalising with the second city.
+`officials.json` and some labels in `web/app.js` (such as the corporation name in messages) still follow Bengaluru's structure and will need generalising with the second city.
 
 ## Development
 

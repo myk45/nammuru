@@ -41,9 +41,28 @@ p{margin:0 0 10px}
 textarea,.field{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
 textarea{min-height:68px;resize:vertical}
 .field{height:44px}
-.person{padding:12px 0;border-top:1px solid var(--line)}
-.person b{display:block}
-.person .sub{display:block}
+.owner{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.score{display:grid;grid-template-columns:auto auto;align-items:baseline;min-width:84px;padding:8px 12px;border-radius:10px;color:#fff;text-align:center}
+.score b{font-size:30px;line-height:1;text-align:right}.score span{text-align:left;font-size:14px}
+.score em{grid-column:1/-1;font-style:normal;font-weight:600;font-size:14px}
+.score.good{background:var(--own)}.score.fair{background:var(--kerb);color:var(--ink)}.score.bad{background:var(--bad)}
+.issues{list-style:none;margin:0;padding:0}
+.issues li{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.issues li>div{flex:1;min-width:0}.issues b,.issues .sub{display:block}.issues p{margin:2px 0}
+.thumb,.thumb img,.shot img{display:block;width:88px;height:88px;border-radius:8px;object-fit:cover;background:var(--soft)}
+.links{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.owner .quiet{padding:0}
+.btn.small{min-height:40px;padding:0 10px;font-size:14px}
+.btn.cam{gap:8px}.btn svg{width:20px;height:20px}
+.shot{display:flex;gap:12px;align-items:center;margin-bottom:10px}
+.person{padding:14px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:baseline}
+.person b{font-size:17px;overflow-wrap:anywhere}
+.acts{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.act{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:58px;border-radius:12px;background:var(--soft);color:var(--ink);font-size:13px;font-weight:600;text-decoration:none}
+.act svg{width:22px;height:22px}
+.act:active{filter:brightness(.93)}
+.act.call{background:var(--ink);color:#fff}
+.act.whatsapp{background:#dff5e6;color:#0a6b38}
 .list{list-style:none;margin:0;padding:0}
 .list li{padding:10px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
 .list li>button{border:0;background:none;padding:0;text-align:left;font-weight:600;min-height:44px;width:100%}

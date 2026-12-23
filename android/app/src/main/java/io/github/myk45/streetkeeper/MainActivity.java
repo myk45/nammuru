@@ -3,14 +3,18 @@ package io.github.myk45.streetkeeper;
 import android.Manifest;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
+import android.provider.MediaStore;
+import android.util.Base64;
 import android.view.ViewGroup;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -19,7 +23,10 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.util.Collections;
 
 /** Shows the bundled web app on a private https origin, so it is a secure context. */
@@ -30,6 +37,8 @@ public class MainActivity extends Activity {
     private WebView web;
     private GeolocationPermissions.Callback geoCallback;
     private String geoOrigin;
+    private ValueCallback<Uri[]> fileCallback;
+    private String shotName;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -39,7 +48,7 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false);
-        s.setAllowContentAccess(false);
+        s.setAllowContentAccess(false);   // picked photos still work; pages cannot read content:// themselves
         web.addJavascriptInterface(new Bridge(), "SkAndroid");
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
@@ -67,6 +76,35 @@ public class MainActivity extends Activity {
             Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text);
             runOnUiThread(() -> startActivity(Intent.createChooser(i, null)));
         }
+        @JavascriptInterface public void sendPhoto(String how, String to, String subject, String text, String jpg, String link) {
+            byte[] b = Base64.decode(jpg, Base64.DEFAULT);
+            runOnUiThread(() -> MainActivity.this.sendPhoto(how, to, subject, text, b, link));
+        }
+    }
+
+    /** Opens WhatsApp or an email app with the picture attached; without one, falls back to the plain link. */
+    private void sendPhoto(String how, String to, String subject, String text, byte[] jpg, String link) {
+        String name = "send-" + System.currentTimeMillis() + ".jpg";
+        File[] old = PhotoProvider.file(this, name).getParentFile().listFiles();
+        if (old != null) for (File f : old) if (System.currentTimeMillis() - f.lastModified() > 86400000L) f.delete();
+        try (OutputStream o = new FileOutputStream(PhotoProvider.file(this, name))) { o.write(jpg); }
+        catch (IOException e) { open(Uri.parse(link)); return; }
+        Uri u = PhotoProvider.uri(name);
+        Intent i = new Intent(Intent.ACTION_SEND).setType("image/jpeg").putExtra(Intent.EXTRA_STREAM, u)
+            .putExtra(Intent.EXTRA_TEXT, text).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        i.setClipData(ClipData.newRawUri(null, u));
+        if (how.equals("Email")) {
+            i.putExtra(Intent.EXTRA_EMAIL, new String[]{to}).putExtra(Intent.EXTRA_SUBJECT, subject);
+            i.setSelector(new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")));   // email apps only
+            if (start(i)) return;
+        } else {
+            i.putExtra("jid", to + "@s.whatsapp.net");   // opens that person's chat
+            if (start(i.setPackage("com.whatsapp")) || start(i.setPackage("com.whatsapp.w4b"))) return;
+        }
+        open(Uri.parse(link));
+    }
+    private boolean start(Intent i) {
+        try { startActivity(i); return true; } catch (ActivityNotFoundException e) { return false; }
     }
 
     private class Client extends WebViewClient {
@@ -96,11 +134,34 @@ public class MainActivity extends Activity {
     }
 
     private class Chrome extends WebChromeClient {
+        @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams params) {
+            if (fileCallback != null) fileCallback.onReceiveValue(null);
+            fileCallback = cb;
+            shotName = "shot-" + System.currentTimeMillis() + ".jpg";
+            Uri out = PhotoProvider.uri(shotName);
+            Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, out)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            cam.setClipData(ClipData.newRawUri(null, out));
+            Intent pick = new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
+            startActivityForResult(Intent.createChooser(pick, "Add a photo").putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{cam}), 2);
+            return true;
+        }
+
         @Override public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback cb) {
             if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) { cb.invoke(origin, true, false); return; }
             geoOrigin = origin; geoCallback = cb;
             requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, 1);
         }
+    }
+
+    @Override protected void onActivityResult(int code, int result, Intent data) {
+        super.onActivityResult(code, result, data);
+        if (code != 2 || fileCallback == null) return;
+        Uri u = data == null ? null : data.getData();
+        // The camera returns no address; it wrote to the file we lent it.
+        if (u == null && PhotoProvider.file(this, shotName).length() > 0) u = PhotoProvider.uri(shotName);
+        fileCallback.onReceiveValue(result == RESULT_OK && u != null ? new Uri[]{u} : null);
+        fileCallback = null;
     }
 
     @Override public void onRequestPermissionsResult(int code, String[] names, int[] res) {
