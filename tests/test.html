@@ -96,6 +96,7 @@ t("history: order, status and text", () => { const r = first([pot(A, T, ID), ste
   eq(events(r, () => "Z").map(e => e.what), ["Reported: Pothole", "Ticket raised: G2", "Emailed Ravi: Replied", "Called Ravi: No answer", "Marked as resolved"]);
   eq(status(r, NOW), "Resolved within a day. 2 contacts logged, 1 with no answer."); eq(status({ ...r, fix: null, steps: [] }, T + 86400 * 1.5), "Open for 1 day. No contacts logged yet.");
   const s = asText(r, { title: "5th Main", where: "", link: "L", now: NOW, name: () => "Z" }); if (!s.startsWith("Issue report: Pothole\n5th Main\n") || !s.includes("Emailed Ravi: Replied. By Z.\n  ok") || /undefined|null|false/.test(s)) throw new Error(s); });
+t("labels sit inside their ward", () => { const u = [[0, 0], [10, 0], [10, 10], [7, 10], [7, 2], [2, 2], [2, 10], [0, 10], [0, 0]], p = Core.middle([[u]]); eq(p, [8.5, 5]); eq(Core.inside([[u]], ...p), true); });
 document.getElementById("out").textContent = out.join("\n") + `\n${bad ? bad + " FAILED" : "ALL PASSED"}`;
 document.title = bad ? "FAIL" : "PASS";
 </script>

@@ -1,5 +1,6 @@
 /* The map: drawing places, claims and wards, and working out what was tapped. */
 import { MAP_STYLE } from "./config.js";
+import { middle } from "./core.js";
 import { me } from "./account.js";
 import { $, toast } from "./dom.js";
 import * as places from "./places.js";
@@ -7,7 +8,7 @@ import * as storage from "./storage.js";
 
 export const MIN = 14;               // roads can be picked from this zoom on
 const REACH = 16;                    // how far from a road a tap still counts, in pixels
-const INK = "#14213d", KERB = "#ffc914", OWN = "#0b7a4b", FREE = "#f57c00", PICKED = "#2f6fed", PLAIN = "#7d8aa3";
+const INK = "#14213d", KERB = "#ffc914", OWN = "#0b7a4b", FREE = "#f57c00", PICKED = "#2f6fed", PLAIN = "#7d8aa3", WARD = "#ffe600";
 const NOTHING = { type: "FeatureCollection", features: [] };
 
 let map, shown = new Set(), pickedPlace = null, pickedWard = null;
@@ -26,24 +27,31 @@ export function create(start) {
 }
 
 function addLayers() {
-  for (const s of ["wards", "ward", "places", "dots", "sel"]) map.addSource(s, { type: "geojson", data: NOTHING });
+  for (const s of ["wards", "ward-names", "ward", "places", "dots", "sel"]) map.addSource(s, { type: "geojson", data: NOTHING });
   const own = ["get", "own"], is = shape => ["==", ["get", "shape"], shape], free = ["==", own, 0], taken = [">", own, 0];
   const colour = ["match", own, 2, KERB, 1, OWN, PLAIN], picked = ["match", own, 0, FREE, PICKED];   // orange: nobody owns it yet
   const width = (a, b, c) => ["interpolate", ["linear"], ["zoom"], MIN, a, 16, b, 19, c];
   const round = { "line-cap": "round", "line-join": "round" };
   const add = (id, type, source, filter, paint, more) => map.addLayer({ id, type, source, ...(filter && { filter }), paint, ...more });
-  add("wards", "line", "wards", null, { "line-color": INK, "line-opacity": 0.3, "line-width": 1, "line-dasharray": [4, 3] }, { minzoom: 10 });
+  add("ward-fill", "fill", "ward", null, { "fill-color": WARD, "fill-opacity": 0.14 });
   add("area", "fill", "places", is("area"), { "fill-color": ["match", own, 2, KERB, 1, OWN, ["match", ["get", "kind"], "lake", "#6fb1d6", "#8cc59a"]], "fill-opacity": 0.4 });
   add("road", "line", "places", ["all", is("line"), free], { "line-color": PLAIN, "line-opacity": 0.5, "line-width": width(1.2, 3, 8) }, { layout: round });
+  // Ward borders often run along roads, so they go above them. Yellow needs a dark edge to show on a pale map.
+  add("wards-case", "line", "wards", null, { "line-color": INK, "line-width": width(4, 6, 8) }, { minzoom: 10, layout: round });
+  add("wards", "line", "wards", null, { "line-color": WARD, "line-width": width(2.5, 4, 5.5) }, { minzoom: 10, layout: round });
+  add("ward-case", "line", "ward", null, { "line-color": INK, "line-width": width(8, 10, 12) }, { layout: round });
+  add("ward", "line", "ward", null, { "line-color": WARD, "line-width": width(5.5, 7, 9) }, { layout: round });
   add("road-case", "line", "places", ["all", is("line"), taken], { "line-color": ["match", own, 2, INK, OWN], "line-width": width(4, 7, 13) }, { layout: round });
   add("road-mine", "line", "places", ["all", is("line"), ["==", own, 2]], { "line-color": KERB, "line-width": width(3, 5, 10), "line-dasharray": [2, 2] });
-  add("ward", "line", "ward", null, { "line-color": INK, "line-width": 3, "line-dasharray": [3, 1.5] });
   const thick = (a, b) => ["match", own, 0, a, b];
   add("sel-area", "fill", "sel", ["all", is("area"), free], { "fill-color": FREE, "fill-opacity": 0.45 });
   add("sel-case", "line", "sel", ["!", is("point")], { "line-color": picked, "line-opacity": thick(0.95, 0.45), "line-width": width(thick(5, 10), thick(8, 15), thick(15, 24)) }, { layout: round });
   add("point", "circle", "places", is("point"), { "circle-radius": width(3, 5, 9), "circle-color": colour, "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 }, { minzoom: 15 });
   add("sel-pt", "circle", "sel", is("point"), { "circle-radius": 13, "circle-color": picked, "circle-opacity": thick(0.9, 0.4) });
   add("dots", "circle", "dots", null, { "circle-radius": 6, "circle-color": colour, "circle-stroke-color": INK, "circle-stroke-width": 1.5 }, { maxzoom: MIN });
+  // The font comes with the map style; the plain style used in tests has none.
+  if (map.getStyle().glyphs) add("ward-names", "symbol", "ward-names", null, { "text-color": INK, "text-halo-color": "#fff", "text-halo-width": 2 },
+    { minzoom: 12, maxzoom: 15, layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Bold"], "text-size": 13, "text-max-width": 7 } });
 }
 
 /* ---------- drawing ---------- */
@@ -65,7 +73,9 @@ export function paint() {
   put("ward", pickedWard ? [wardFeature(pickedWard)] : []);
   hint();
 }
-export function drawWards(list) { put("wards", list.map(wardFeature)); }
+const label = (w, name) => ({ type: "Feature", geometry: { type: "Point", coordinates: middle(w.polygons) }, properties: { name } });
+/* nameOf: turns a ward into its label. */
+export function drawWards(list, nameOf) { put("wards", list.map(wardFeature)); put("ward-names", list.map(w => label(w, nameOf(w)))); }
 /* Highlight a place, a ward, both or neither. */
 export function highlight(place, ward) { pickedPlace = place; pickedWard = ward; paint(); }
 let quiet = false;

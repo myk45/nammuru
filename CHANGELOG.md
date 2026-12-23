@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1
+
+- Ward borders are bright yellow with a dark edge, and always visible. The ward of the selected place is thicker and shaded. Ward names show when zoomed out.
+
 ## 0.6.0
 
 **New**

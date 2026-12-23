@@ -68,7 +68,9 @@ function follow() {
   // My own places are always followed, so their issues show in My places.
   net.followCells([...(view.length > MOST_CELLS ? [] : view), ...places.myClaims().map(cellOf), ...editCells(r => places.cityAt(r.lon, r.lat), cellOf)]);
   const city = places.cityAt(c.lng, c.lat);
-  if (city) places.wards(city.id).then(list => { if (drawn !== city.id) { drawn = city.id; map.drawWards(list); } }).catch(() => { /* tried again on the next move */ });
+  if (city) Promise.all([places.wards(city.id), places.officials(city.id)]).then(([list, off]) => {
+    if (drawn !== city.id) { drawn = city.id; map.drawWards(list, w => `${off.wards[w.index].no} ${off.wards[w.index].name}`); }
+  }).catch(() => { /* tried again on the next move */ });
 }
 let drawn = null;
 onChange(() => { places.reindex(); map.paint(); go.unread(); follow(); sheet.refresh(); });

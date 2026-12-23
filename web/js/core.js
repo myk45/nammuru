@@ -202,6 +202,21 @@ export function inside(polygons, lon, lat) {
   return polygons.some(([outer, ...holes]) => ring(outer) && !holes.some(ring));
 }
 
+/* A point well inside a MultiPolygon, for its label: the middle of the widest stretch across its half height. */
+export function middle(polygons) {
+  let best = [0, 0], widest = -1;
+  for (const rings of polygons) {
+    const ys = rings[0].map(c => c[1]), y = (Math.min(...ys) + Math.max(...ys)) / 2, cuts = [];
+    for (const r of rings) for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+      const [xi, yi] = r[i], [xj, yj] = r[j];
+      if ((yi > y) !== (yj > y)) cuts.push(xi + (xj - xi) * (y - yi) / (yj - yi));
+    }
+    cuts.sort((a, b) => a - b);
+    for (let i = 0; i + 1 < cuts.length; i += 2) if (cuts[i + 1] - cuts[i] > widest) { widest = cuts[i + 1] - cuts[i]; best = [(cuts[i] + cuts[i + 1]) / 2, y]; }
+  }
+  return best;
+}
+
 /* 10 is a place with nothing wrong. Each kind of problem counts once however many
    people report it, plus one point if anything has waited over 30 days. */
 export function score(open, now) {
