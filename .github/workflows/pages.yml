@@ -25,13 +25,23 @@ jobs:
     needs: test
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    permissions: { contents: read, pages: write, id-token: write }
+    permissions: { contents: read, actions: read, pages: write, id-token: write }
     environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         # A name per attempt: rerunning a failed publish must not leave two uploads with the same name.
         with: { path: web, name: "github-pages-${{ github.run_attempt }}" }
+      # GitHub sometimes lists an upload only seconds after accepting it, and deploy-pages gives up at once.
+      - name: Wait until the upload is listed
+        env: { GH_TOKEN: "${{ github.token }}", NAME: "github-pages-${{ github.run_attempt }}" }
+        run: |
+          for i in $(seq 40); do
+            n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$NAME" --jq .total_count || echo 0)
+            if [ "$n" = 1 ]; then echo "listed after $i tries"; exit 0; fi
+            sleep 3
+          done
+          echo "the upload never appeared"; exit 1
       - id: d
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
         with: { artifact_name: "github-pages-${{ github.run_attempt }}" }
