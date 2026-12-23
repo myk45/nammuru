@@ -3,7 +3,7 @@ import base64
 from ui import *
 a, b = people({}, {"size": PHONE})
 def log(x, how, result, text="", day=None):
-    x.press("Add to history"); time.sleep(.3)
+    x.press("Add to history"); x.wait("document.querySelectorAll('dialog[open] select').length===3", 15)
     x.js("""const [h,w,r]=document.querySelectorAll('dialog[open] select');h.value=arguments[0];h.dispatchEvent(new Event('change'));r.value=arguments[1];
       document.querySelector('dialog[open] textarea').value=arguments[2];if(arguments[3])document.querySelector('dialog[open] input[type=date]').value=arguments[3]""", how, result, text, day)
     x.shoot("s_step"); x.choose("Save")

@@ -46,7 +46,10 @@ class App(FF):
             time.sleep(.25)
         return False
     def text(self): return self.js("return document.getElementById('sheet').hidden?'':document.getElementById('body').innerText")
-    def box(self): return self.js("const d=[...document.querySelectorAll('dialog[open]')].pop();return d?d.innerText:''")
+    def box(self):
+        """The text of the box on screen, once one has opened."""
+        self.until("document.querySelector('dialog[open]')", 10)
+        return self.js("const d=[...document.querySelectorAll('dialog[open]')].pop();return d?d.innerText:''")
     def toast(self): return self.js("const t=document.getElementById('toast');return t.hidden?'':t.textContent")
     def until(self, src, t=20):
         try: return self.wait(src, t)
@@ -59,7 +62,10 @@ class App(FF):
         if not self.until("!!" + find, 15): raise AssertionError(f"no button {label!r} in: {self.box() or self.text()}")
         self.js(f"const b={find};setTimeout(()=>b.click(),0)"); time.sleep(.15)
     def choose(self, label): self.press(label, "dialog[open]"); time.sleep(.2)
-    def fill(self, *values): self.js("const i=document.querySelectorAll('dialog[open] input');arguments[0].forEach((v,n)=>{i[n].value=v})", list(values))
+    def fill(self, *values):
+        """Type into the box on screen, once it has opened."""
+        if not self.until("document.querySelectorAll('dialog[open] input').length>=%d" % len(values), 15): raise AssertionError("no box to type in: " + self.text())
+        self.js("const i=document.querySelectorAll('dialog[open] input');arguments[0].forEach((v,n)=>{i[n].value=v})", list(values))
     def tap_road(self):
         """A real click on a road nobody owns. Returns its link."""
         x0 = 480 if self.js("return innerWidth") > 760 else 60
