@@ -1,15 +1,16 @@
-:root{--ink:#14213d;--mute:#5a6478;--paper:#fff;--line:#dfe3ea;--soft:#f3f5f8;--kerb:#ffc914;--own:#0b7a4b;--bad:#b3261e;
+:root{--ink:#14213d;--mute:#5a6478;--paper:#fff;--line:#dfe3ea;--edge:#858fa3;--soft:#f3f5f8;--kerb:#ffc914;--own:#0b7a4b;--bad:#b3261e;
  --top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html,body{margin:0;height:100%;overflow:hidden;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Kannada",sans-serif;color:var(--ink)}
+html,body{margin:0;height:100%;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Kannada",sans-serif;color:var(--ink)}
+body{overflow:hidden}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid #2f6fed;outline-offset:2px}
 #map{position:absolute;inset:0}
 #bar{position:absolute;z-index:3;top:calc(12px + var(--top));left:12px;right:12px;display:flex;gap:8px;max-width:440px}
 #search{flex:1;min-width:0}
-#q{width:100%;height:48px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+#q{width:100%;height:48px;padding:0 14px;border:1px solid var(--edge);border-radius:10px;background:var(--paper)}
 #me{height:48px;padding:0 14px;border:0;border-radius:10px;background:var(--ink);color:#fff;font-weight:600;white-space:nowrap}
 #results{position:absolute;z-index:4;top:calc(66px + var(--top));left:12px;right:12px;max-width:440px;margin:0;padding:0;list-style:none;background:var(--paper);border:1px solid var(--line);border-radius:10px;overflow:auto;max-height:50vh}
 #results button{display:block;width:100%;padding:12px 14px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}
@@ -24,8 +25,8 @@ button{cursor:pointer}
 h1{font-size:22px;line-height:1.2;margin:0 44px 2px 0;overflow-wrap:anywhere}
 h2{font-size:16px;margin:22px 0 8px}
 p{margin:0 0 10px}
-.sub,.src{color:var(--mute);font-size:14px}
-.src a,.sub a{color:inherit}
+.sub{color:var(--mute);font-size:14px}
+.sub a{color:inherit}
 .owner{margin-top:14px;padding:14px;border-radius:10px;background:var(--soft)}
 .owner strong{font-size:18px}
 .owner.taken{background:#e3f3eb}
@@ -36,9 +37,9 @@ p{margin:0 0 10px}
 .btn.quiet{border-color:transparent;background:none;color:var(--mute);padding:0 8px}
 .btn:disabled{opacity:.55}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
-.chip{min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:20px;background:var(--paper);font-size:14px}
+.chip{min-height:40px;padding:0 12px;border:1px solid var(--edge);border-radius:20px;background:var(--paper);font-size:14px}
 .chip[aria-pressed=true]{background:var(--kerb);border-color:var(--kerb);font-weight:600}
-textarea,.field{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+textarea,.field{width:100%;padding:10px 12px;border:1px solid var(--edge);border-radius:8px;background:var(--paper)}
 textarea{min-height:68px;resize:vertical}
 .field{height:44px}
 .owner{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
@@ -77,6 +78,15 @@ textarea{min-height:68px;resize:vertical}
 .list{list-style:none;margin:0;padding:0}
 .list li{padding:10px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
 .list li>button{border:0;background:none;padding:0;text-align:left;font-weight:600;min-height:44px;width:100%}
+h1:focus{outline:none}
+.fail{max-width:420px;margin:40vh auto 0;padding:0 20px;text-align:center}
+.btn.ward{min-height:40px;margin-left:-8px;padding:0 8px;border:0;background:none;color:var(--mute);font-size:14px;font-weight:400;text-decoration:underline;text-underline-offset:3px;text-align:left}
+.facts{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 0;padding:0}
+.facts li{padding:10px 4px;border-radius:10px;background:var(--soft);text-align:center;font-size:13px;color:var(--mute)}
+.facts b{display:block;font-size:22px;line-height:1.2;color:var(--ink)}
+.person>.links{grid-column:1/-1;align-items:center}.note{padding-right:6px}
+dialog label{display:block;margin-top:12px;font-size:14px;font-weight:600}dialog label .field{margin-top:4px;font-weight:400}
+body.page{overflow:auto;height:auto}.page main{max-width:720px;margin:0 auto;padding:20px 16px}.page code{display:block;overflow-wrap:anywhere;font-size:13px}
 dialog{width:min(400px,calc(100vw - 32px));padding:0;border:0;border-radius:14px;color:var(--ink);background:var(--paper)}
 dialog::backdrop{background:#14213d99}
 dialog form{padding:20px}

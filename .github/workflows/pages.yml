@@ -1,16 +1,35 @@
-name: Publish web app
+# Runs every test on each push and pull request. The website is published only from main, and only if they pass.
+name: Test and publish
 on:
-  push: { branches: [main], paths: [web/**, .github/workflows/pages.yml] }
+  push: { branches: [main, "review-*"] }
+  pull_request:
   workflow_dispatch:
-permissions: { contents: read, pages: write, id-token: write }
-concurrency: { group: pages }
+permissions: { contents: read }
+concurrency: { group: "${{ github.workflow }}-${{ github.ref }}" }
 jobs:
-  deploy:
+  test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix: { suites: [shell core share, people offline, contacts reconnect, history] }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libegl1 libgl1 libgl1-mesa-dri libglx-mesa0 >/dev/null
+      # Firefox needs a screen, even a virtual one, to draw the map here.
+      - run: FF_SCREEN=1 xvfb-run -a -s "-screen 0 1400x1000x24" python3 tests/run.py ${{ matrix.suites }}
+      - if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: "screenshots-${{ strategy.job-index }}", path: cache/*.png, if-no-files-found: ignore }
+  publish:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions: { contents: read, pages: write, id-token: write }
     environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         with: { path: web }
       - id: d
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4

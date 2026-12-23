@@ -1,27 +1,10 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Streetkeeper reports</title>
-<link rel="stylesheet" href="style.css"><style>html,body{overflow:auto;height:auto}main{max-width:720px;margin:0 auto;padding:20px 16px}code{overflow-wrap:anywhere;font-size:13px}</style></head>
-<body><main><h1>Reported posts</h1>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https://blossom.primal.net https://nostr.download https://nostr.media https://cdn.nostrcheck.me https://files.sovbit.host; connect-src 'self' wss://relay.damus.io wss://nos.lol wss://relay.primal.net wss://nostr.mom; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Streetkeeper reports</title>
+<link rel="stylesheet" href="style.css"></head>
+<body class="page"><main><h1>Reported posts</h1>
 <p class="sub">To block one for everyone, add its id to <code>web/blocklist.json</code> and push. Use "people" to block everything from one author.</p>
 <ul id="list" class="issues"></ul><p id="state">Loading…</p></main>
-<script src="vendor/nostr.bundle.js"></script><script src="core.js"></script>
-<script>
-(async () => {
-  const ns = new URLSearchParams(location.search).get("ns"), NS = Core.APP + (ns ? "-" + ns : ""), pool = new NostrTools.SimplePool();
-  const R = ["wss://relay.damus.io", "wss://nos.lol", "wss://relay.primal.net", "wss://nostr.mom"];
-  const evs = await pool.querySync(R, { kinds: [Core.KIND], "#t": [NS], limit: 5000 });
-  const all = evs.map(e => Core.parse(e, Date.now() / 1000, NS)).filter(Boolean), by = new Map();
-  all.filter(r => r.type === "report").forEach(r => by.set(r.ref, (by.get(r.ref) || new Set()).add(r.by)));
-  const block = await (await fetch("blocklist.json", { cache: "no-store" })).json();
-  const rows = all.filter(r => r.type === "update" && by.has(r.id)).sort((a, b) => by.get(b.id).size - by.get(a.id).size);
-  for (const r of rows) {
-    const li = document.createElement("li"), d = document.createElement("div"), add = (t, v) => { const n = document.createElement(t); n.textContent = v; d.append(n, document.createElement("br")); };
-    if (r.img) { const i = new Image(); i.src = Core.photoURL(r.img); i.className = "thumb"; i.style.width = i.style.height = "88px"; li.append(i); }
-    add("b", `${by.get(r.id).size} report(s): ${r.title}`); add("span", r.issues.join(", ") + " " + r.text);
-    add("code", "posts: " + r.id); add("code", "people: " + r.by); if (r.img) add("code", "photos: " + r.img.sha);
-    if (block.posts.includes(r.id) || block.people.includes(r.by)) add("b", "Blocked");
-    li.append(d); document.getElementById("list").append(li);
-  }
-  document.getElementById("state").textContent = rows.length ? "" : "Nothing has been reported.";
-})().catch(() => { document.getElementById("state").textContent = "Could not load reports. Check your connection and reload."; });
-</script></body></html>
+<script src="vendor/nostr.bundle.js"></script><script type="module" src="js/moderate.js"></script>
+</body></html>

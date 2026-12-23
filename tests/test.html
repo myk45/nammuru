@@ -1,6 +1,6 @@
 <!DOCTYPE html><meta charset="utf-8"><title>Streetkeeper core tests</title><pre id="out"></pre>
-<script src="../web/core.js"></script>
-<script>
+<script type="module">
+import * as Core from "../web/js/core.js?raw";
 const out = []; let bad = 0;
 const t = (n, f) => { try { f(); out.push("ok   " + n); } catch (e) { bad++; out.push("FAIL " + n + ": " + e.message); } };
 const eq = (a, b) => { a = JSON.stringify(a); b = JSON.stringify(b); if (a !== b) throw new Error(a + " != " + b); };
@@ -57,6 +57,34 @@ t("contact votes", () => { const vote = (by, at, ok, contact = "919800000000", o
   eq(V([vote(A, T, true), vote(B, T, false)]).ok, false); eq(V([vote(A, T, true), vote(A, T + 5, false)]), { yes: 0, no: 1, ok: false });
   eq(V([vote(A, T, true, "919811111111")]).yes, 0); eq(V([vote(A, T, true)], r => r.by === A).ok, false);
   eq(run([vote(A, T, "yes"), vote(A, T, true, "junk"), vote(A, T, true, "919800000000", { d: NS + ":contact:1" })]).size, 0); });
+t("strangers cannot resolve or ticket, whatever they publish", () => {
+  const mine = [ev(B, T, "own"), pot(A, T + 1, ID)], tk = ev(C, T + 5, "ticket", { d: NS + ":ticket:" + ID, c: { ref: ID, no: "FAKE" } }), fx = ev(C, T + 5, "fixed", { ref: ID });
+  const state = more => { const r = Core.issues(run([...mine, tk, fx, ...more]), p => p === "way/1", () => false)[0]; return [!!r.ticket, !!r.fix]; };
+  eq(state([]), [false, false]); eq(state([ev(C, T + 9, "release")]), [false, false]); eq(state([ev(C, T + 3, "own")]), [false, false]);
+  eq(state([ev(C, T + 9, "release", { c: { terms: [[T, T + 9]] } })]), [false, false]); });
+t("fixes survive giving up and owning again", () => { const fix = ev(B, T + 5, "fixed", { ref: ID });
+  eq(open([pot(A, T, ID), fix, ev(B, T + 20, "own", { c: { terms: [[T, T + 9]] } })]).length, 0);
+  eq(open([pot(A, T, ID), fix, ev(B, T + 9, "release", { c: { terms: [[T, T + 9]] } }), ev(C, T + 30, "own")]).length, 0);
+  eq(open([pot(A, T, ID), fix, ev(B, T + 20, "own")]).length, 1); });
+t("terms are carried and checked", () => { const own = { type: "own", at: 5, terms: [[1, 2]] };
+  eq(Core.nextTerms(null, 9), []); eq(Core.nextTerms(own, 9), [[1, 2], [5, 9]]); eq(Core.nextTerms({ type: "release", at: 9, terms: [[1, 2]] }, 12), [[1, 2]]);
+  const p = terms => Core.parse(ev(A, T, "own", { c: { terms } }), NOW, NS).terms; eq(p([[1, 2], [3, 1], "x", [1], [1, T + 5]]), [[1, 2]]); eq(p("x"), []); });
+t("lists do not pass as text", () => { const p = (type, o) => Core.parse(ev(A, T, type, o), NOW, NS);
+  eq(p("own", { place: ["way/1"] }), null); eq(p("update", { c: { img: { sha: [SHA], at: Core.HOSTS } } }).img, null); eq(p("update", { c: { issues: [["Pothole"]] } }).issues, []); });
+const edit = (by, at, c = {}, place = "way/1") => ev(by, at, "edit", { place, d: `${NS}:edit:${place}:919800000000`, id: c.id, c: { contact: "919800000000", phone: "+919811111111", ...c } });
+t("edited contacts", () => { const votes = (id, ...who) => who.map(([by, ok]) => ev(by, T + 50, "contact", { d: `${NS}:contact:${id}`, c: { contact: id, ok } }));
+  const at = (place, evs) => { const s = run(evs), r = Core.contactEdit(s, "919800000000", place, Core.owners(s), () => false); return r && r.phone; };
+  const own = ev(A, T, "own"), e = edit(A, T + 5, { id: ID });
+  eq(at("way/1", [own, e]), "+919811111111"); eq(at("way/2", [own, e]), null); eq(at("way/1", [e]), null); eq(at("way/1", [own, edit(B, T + 5)]), null);
+  eq(at("way/2", [own, e, ...votes(ID, [A, true])]), null); eq(at("way/2", [own, e, ...votes(ID, [B, true])]), "+919811111111"); eq(at("way/2", [own, e, ...votes(ID, [B, true], [C, false])]), null);
+  eq(at("way/2", [own, e, ...votes(ID, [B, true]), ...votes("919800000000", [C, true])]), null); eq(at("way/1", [own, e, ev(A, T + 9, "release")]), null); eq(at("way/1", [own, edit(A, T + 5, { phone: "" })]), null); });
+t("phone and email", () => { eq(["98000 00000", "+91 98000-00000", "1234 567", "919800000000", "12", "tel:98", ""].map(s => Core.phone(s)), ["+919800000000", "+919800000000", "", "+919800000000", "", "", ""]);
+  eq(Core.phone("08022221111"), "+918022221111"); eq([" a.b@c.in ", "a@b", "a@b.in?cc=x", "a b@c.in"].map(Core.email), ["a.b@c.in", "", "", ""]);
+  const r = Core.parse(edit(A, T, { whatsapp: "javascript:1", email: "x@y.in?bcc=z" }), NOW, NS); eq([r.phone, r.whatsapp, r.email], ["+919811111111", "+919811111111", ""]); });
+t("ward score", () => { const W = evs => { const r = Core.area(run(evs), x => x, r => r.lat === 12.9, () => false, NOW); return [r.score && r.score.n, r.open, r.resolved, r.owned, r.places.length]; };
+  eq(W([]), [null, 0, 0, 0, 0]); eq(W([ev(A, T, "own")]), [10, 0, 0, 1, 1]); eq(W([ev(A, T, "own"), ev(B, T, "own", { place: "way/2" }), pot(C, T, ID)]), [9, 1, 0, 2, 2]);
+  eq(W([pot(C, T, ID)]), [7, 1, 0, 0, 1]); eq(W([pot(C, T, ID), ev(C, T + 1, "fixed", { ref: ID })]), [10, 0, 1, 0, 1]); eq(W([ev(A, T, "release")]), [null, 0, 0, 0, 0]); });
+t("inside a polygon", () => { const sq = [[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]], hole = [[4, 4], [6, 4], [6, 6], [4, 6], [4, 4]]; eq([[1, 1], [5, 5], [11, 1]].map(([x, y]) => Core.inside([[sq, hole]], x, y)), [true, false, false]); });
 document.getElementById("out").textContent = out.join("\n") + `\n${bad ? bad + " FAILED" : "ALL PASSED"}`;
 document.title = bad ? "FAIL" : "PASS";
 </script>

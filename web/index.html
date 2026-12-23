@@ -2,9 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- If the page is ever tricked into loading foreign code, the browser refuses to run it. tests/shell.py checks that this matches js/config.js and js/core.js. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self' blob:; manifest-src 'self'; style-src 'self'; img-src 'self' data: blob: https://tiles.openfreemap.org https://blossom.primal.net https://nostr.download https://nostr.media https://cdn.nostrcheck.me https://files.sovbit.host; connect-src 'self' https://myk45.github.io https://tiles.openfreemap.org https://nominatim.openstreetmap.org https://overpass-api.de https://overpass.kumi.systems wss://relay.damus.io wss://nos.lol wss://relay.primal.net wss://nostr.mom https://blossom.primal.net https://nostr.download https://nostr.media https://cdn.nostrcheck.me https://files.sovbit.host; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Streetkeeper</title>
 <meta name="description" content="Take charge of a road, park or lake in your city, and reach the people responsible for it.">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#14213d">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -25,11 +28,10 @@
   <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
 </button>
 <p id="hint" role="status"></p>
-<section id="sheet" hidden aria-live="polite"><button id="close" type="button" aria-label="Close">×</button><div id="body"></div></section>
+<section id="sheet" hidden><button id="close" type="button" aria-label="Close">×</button><div id="body"></div></section>
 <div id="toast" role="alert" hidden></div>
 <script src="vendor/maplibre-gl.js"></script>
 <script src="vendor/nostr.bundle.js"></script>
-<script src="core.js"></script>
-<script src="app.js"></script>
+<script type="module" src="js/app.js"></script>
 </body>
 </html>

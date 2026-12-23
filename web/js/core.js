@@ -1,0 +1,238 @@
+/* Pure rules: no DOM, no network, no storage. Covered by tests/test.html. */
+export const KIND = 30078;            // NIP-78 application data
+export const MAX = 500;
+// Photos may only come from these hosts, so a post cannot point phones at a tracker.
+export const PHOTO_SCHEME = "https://";
+export const HOSTS = ["blossom.primal.net", "nostr.download", "nostr.media", "cdn.nostrcheck.me", "files.sovbit.host"];
+// How much each open problem takes off a score of 10.
+export const WEIGHT = { "Pothole": 3, "Open drain": 3, "Sewage": 3, "Waterlogging": 2, "Broken footpath": 2, "Streetlight": 2, "Lighting": 2, "Garbage": 2,
+  "Fallen tree": 2, "Encroachment": 2, "Broken fence": 1, "No shelter": 2, "Broken seat": 1, "No signboard": 1, "Broken equipment": 2, "Plants dying": 1, "Locked gate": 2, "Toilet": 2, "Other": 1 };
+const LAUNCH = 1797984000;     // no claim can be older than the app itself
+
+const GH = "0123456789bcdefghjkmnpqrstuvwxyz";
+export function geohash(lat, lon, len) {
+  let a = [-90, 90], o = [-180, 180], h = "", even = true, bit = 0, ch = 0;
+  while (h.length < len) {
+    const r = even ? o : a, v = even ? lon : lat, m = (r[0] + r[1]) / 2;
+    ch = ch * 2 + (v >= m ? 1 : 0);
+    if (v >= m) r[0] = m; else r[1] = m;
+    even = !even;
+    if (++bit === 5) { h += GH[ch]; bit = ch = 0; }
+  }
+  return h;
+}
+/* Every geohash-4 cell (~39 x 20 km) touching a box; the unit of subscription. */
+export function cells(w, s, e, n) {
+  const out = new Set(), dx = 360 / 1024, dy = 180 / 1024;
+  for (let y = s; ; y += dy) {
+    const yy = Math.min(y, n);
+    for (let x = w; ; x += dx) { out.add(geohash(yy, Math.min(x, e), 4)); if (x >= e) break; }
+    if (y >= n) break;
+  }
+  return [...out];
+}
+
+/* Reddit-style name derived from the public key. */
+const A = "Quiet Sunny Brisk Kind Steady Bold Early Gentle Lucky Bright Patient Swift Humble Merry Sturdy Curious".split(" ");
+const B = "Gulmohar Jacaranda Myna Banyan Kite Tabebuia Peepal Parakeet Jasmine Barbet Mongoose Neem Koel Lotus Squirrel Rosewood".split(" ");
+export function autoName(pk) {
+  const n = parseInt(pk.slice(0, 8), 16);
+  return A[n & 15] + B[(n >> 4) & 15] + String((n >>> 8) % 1000).padStart(3, "0");
+}
+
+export const clean = (s, n) => String(s == null ? "" : s).replace(/[\u0000-\u0008\u000b-\u001f\u202a-\u202e\u2066-\u2069]/g, "").trim().slice(0, n);
+// Each check insists on a string: a list such as ["way/1"] would otherwise pass a pattern test.
+const matches = re => v => typeof v === "string" && re.test(v);
+const isHex = matches(/^[0-9a-f]{64}$/), isPlace = matches(/^(way|node|relation)\/\d{1,14}$/);
+const isPhone = matches(/^\+\d{10,15}$/), isEmail = matches(/^[a-z0-9._+-]{1,64}@[a-z0-9.-]{1,64}\.[a-z]{2,20}$/i);
+const isContact = matches(/^\d{10,12}$/);
+const isProblem = v => typeof v === "string" && Object.hasOwn(WEIGHT, v);
+
+function body(c) {
+  let text = clean(c.text, MAX), issues = Array.isArray(c.issues) ? [...new Set(c.issues)].filter(isProblem).slice(0, 8) : null;
+  if (!issues) {                 // posts from 0.1 look like "Pothole, Garbage: details"
+    const [head, ...rest] = text.split(": "), got = head.split(", ");
+    issues = got.every(isProblem) ? got : [];
+    if (issues.length) text = rest.join(": ");
+  }
+  const g = c.img, at = g && Array.isArray(g.at) ? g.at.filter(h => HOSTS.includes(h)).slice(0, 3) : [];
+  return { text, issues, img: at.length && isHex(g.sha) ? { sha: g.sha, at } : null };
+}
+export const photoURL = (img, i = 0) => PHOTO_SCHEME + `${img.at[i]}/${img.sha}.jpg`;
+
+/* Past periods of ownership, as [from, to]. A person has one ownership slot per place, so a
+   release or a new claim overwrites the last one; the periods it covered travel along in the record. */
+const MAX_TERMS = 20;
+function terms(c, at) {
+  if (!Array.isArray(c.terms)) return c.type === "release" ? [[0, at]] : [];   // releases from 0.4 and older carry none
+  return c.terms.filter(t => Array.isArray(t) && t.length === 2 && t.every(Number.isInteger) && t[0] <= t[1] && t[1] <= at).slice(-MAX_TERMS);
+}
+/* The periods to carry in my next own or release record, given my last one for that place. */
+export function nextTerms(prev, now) {
+  if (!prev) return [];
+  return (prev.type === "own" ? [...prev.terms, [prev.at, Math.max(now, prev.at)]] : prev.terms).slice(-MAX_TERMS);
+}
+
+/* A corrected contact. An empty phone means the correction was withdrawn. */
+function editFields(c) {
+  if (!isPhone(c.phone)) return { phone: "", whatsapp: "", email: "" };
+  return { phone: c.phone, whatsapp: isPhone(c.whatsapp) ? c.whatsapp : c.phone, email: isEmail(c.email) ? c.email : "" };
+}
+/* Typed numbers to the +CC form; local numbers get the city's country code. "" if it is not a number. */
+export function phone(text, dial = "+91") {
+  const s = String(text || "").replace(/[\s().-]/g, ""), full = s.startsWith("+") ? s : /^0\d{10}$/.test(s) ? dial + s.slice(1) : /^\d{10}$/.test(s) ? dial + s : /^\d{11,15}$/.test(s) ? "+" + s : "";
+  return isPhone(full) ? full : "";
+}
+export const email = text => { const s = String(text || "").trim(); return isEmail(s) ? s : ""; };
+
+/* Relay data is untrusted: return a checked record or null. */
+export function parse(ev, now, ns) {
+  try {
+    if (ev.kind !== KIND || ev.content.length > 4000) return null;
+    if (!ev.tags.some(t => t[0] === "t" && t[1] === ns)) return null;
+    const d = (ev.tags.find(t => t[0] === "d") || [])[1] || "", c = JSON.parse(ev.content);
+    if (ev.created_at > now + 600 || ev.created_at < LAUNCH) return null;
+    if (c.type === "msg") {        // private: only the two people can read the box
+      if (!isHex(c.to) || c.to === ev.pubkey || typeof c.box !== "string" || !d.startsWith(`${ns}:msg:${c.to}:`)) return null;
+      return { id: ev.id, by: ev.pubkey, at: ev.created_at, d, type: "msg", to: c.to, box: c.box };
+    }
+    if (!isPlace(c.place) || !["own", "release", "update", "gone", "fixed", "ticket", "report", "contact", "edit"].includes(c.type)) return null;
+    // One slot per person per place, so a later release replaces the claim.
+    if ((c.type === "own" || c.type === "release") && d !== ns + ":own:" + c.place) return null;
+    if ((c.type === "update" || c.type === "gone") && !d.startsWith(ns + ":upd:" + c.place + ":")) return null;
+    const ref = isHex(c.ref) ? c.ref : "";
+    if (["fixed", "ticket", "report"].includes(c.type) && (!ref || d !== `${ns}:${c.type}:${ref}`)) return null;
+    if (c.type === "contact" && (!(isContact(c.contact) || isHex(c.contact)) || typeof c.ok !== "boolean" || d !== `${ns}:contact:${c.contact}`)) return null;
+    if (c.type === "edit" && (!isContact(c.contact) || d !== `${ns}:edit:${c.place}:${c.contact}`)) return null;
+    const lat = Number(c.lat), lon = Number(c.lon);
+    if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return null;
+    const r = { id: ev.id, by: ev.pubkey, at: ev.created_at, d, type: c.type, place: c.place, lat, lon,
+      title: clean(c.title, 120), name: clean(c.name, 30) || autoName(ev.pubkey), ...body(c), ref };
+    if (c.type === "contact") Object.assign(r, { contact: c.contact, ok: c.ok });
+    if (c.type === "ticket") r.no = clean(c.no, 30);
+    if (c.type === "edit") Object.assign(r, { contact: c.contact, ...editFields(c) });
+    if (c.type === "own" || c.type === "release") r.terms = terms(c, ev.created_at);
+    return r;
+  } catch (e) { return null; }
+}
+
+/* Keep only the newest record in each (author, slot). True if state changed. */
+export function add(store, r) {
+  const k = r.by + "|" + r.d, old = store.get(k);
+  if (old && (old.at > r.at || (old.at === r.at && old.id <= r.id))) return false;
+  store.set(k, r);
+  return true;
+}
+
+const earlier = (a, b) => a.at < b.at || (a.at === b.at && a.id < b.id);
+/* First active claim wins; ties break on event id so all devices agree. */
+export function owners(store) {
+  const m = new Map();
+  for (const r of store.values()) {
+    if (r.type !== "own") continue;
+    const o = m.get(r.place);
+    if (!o || earlier(r, o)) m.set(r.place, r);
+  }
+  return m;
+}
+
+/* What is inside a decrypted message. It is as untrusted as any other record. */
+export function letter(text) {
+  try {
+    const c = JSON.parse(text), lat = Number(c.lat), lon = Number(c.lon), t = clean(c.text, MAX);
+    if (!t || !isPlace(c.place) || !(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return null;
+    return { place: c.place, lat, lon, title: clean(c.title, 120), name: clean(c.name, 30), text: t };
+  } catch (e) { return null; }
+}
+
+/* Reports for one place, newest first, each with its ticket and fix if there is one.
+   Its author can add those, and so can whoever owned the place at that moment:
+   the present owner since their claim, or an earlier owner for the time before it. */
+export function issues(store, same, hidden) { return issuesOf([...store.values()].filter(r => same(r.place)), hidden); }
+function issuesOf(all, hidden) {
+  const slots = all.filter(r => (r.type === "own" || r.type === "release") && !hidden(r));
+  const owner = slots.filter(r => r.type === "own").reduce((a, b) => !a || earlier(b, a) ? b : a, null);
+  const may = (f, r) => f.by === r.by || (owner && owner.at <= f.at ? f.by === owner.by
+    : slots.some(s => s.by === f.by && s.terms.some(([from, to]) => from <= f.at && f.at <= to)));
+  const mark = (type, r) => all.filter(f => f.type === type && f.ref === r.id && may(f, r)).sort((a, b) => b.at - a.at)[0] || null;
+  return all.filter(r => r.type === "update" && !hidden(r)).map(r => ({ ...r, ticket: mark("ticket", r), fix: mark("fixed", r) })).sort((a, b) => b.at - a.at);
+}
+export const openIssues = (store, same, hidden) => issues(store, same, hidden).filter(r => !r.fix);
+
+/* A whole ward: the average score of the places someone owns or has reported on.
+   With none there is no score, so a ward nobody looks after never appears perfect. */
+export function area(store, canonical, inside, hidden, now) {
+  const groups = new Map();
+  for (const r of store.values()) {
+    if (!r.place || !["own", "release", "update", "fixed", "ticket"].includes(r.type) || !inside(r)) continue;
+    const k = canonical(r.place);
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(r);
+  }
+  const out = { places: [], open: 0, tickets: 0, resolved: 0, owned: 0, score: null };
+  for (const [id, all] of groups) {
+    const list = issuesOf(all, hidden), open = list.filter(r => !r.fix), own = all.find(r => r.type === "own" && !hidden(r));
+    if (!own && !list.length) continue;
+    out.places.push({ id, at: open[0] || own || list[0], open: open.length, score: score(open, now).n });
+    out.open += open.length; out.tickets += open.filter(r => r.ticket).length; out.resolved += list.length - open.length; out.owned += own ? 1 : 0;
+  }
+  out.places.sort((a, b) => a.score - b.score || b.open - a.open);
+  if (out.places.length) { const n = Math.round(out.places.reduce((s, p) => s + p.score, 0) / out.places.length); out.score = { n, label: label(n) }; }
+  return out;
+}
+/* Is this point inside a GeoJSON MultiPolygon? */
+export function inside(polygons, lon, lat) {
+  const ring = r => {
+    let c = false;
+    for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+      const [xi, yi] = r[i], [xj, yj] = r[j];
+      if ((yi > lat) !== (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) c = !c;
+    }
+    return c;
+  };
+  return polygons.some(([outer, ...holes]) => ring(outer) && !holes.some(ring));
+}
+
+/* 10 is a place with nothing wrong. Each kind of problem counts once however many
+   people report it, plus one point if anything has waited over 30 days. */
+export function score(open, now) {
+  const kinds = new Set(open.flatMap(r => r.issues.length ? r.issues : ["Other"]));
+  let n = 10; kinds.forEach(k => { n -= WEIGHT[k]; });
+  if (open.some(r => now - r.at > 30 * 86400)) n--;
+  n = Math.max(0, n);
+  return { n, label: label(n) };
+}
+const label = n => n >= 8 ? "Good" : n >= 5 ? "Fair" : "Bad";
+
+/* Did this contact reach the right person? One vote each; the majority decides, and a tie or no
+   votes means unverified. `key` is the phone's digits, or the id of an edit, so a changed edit starts afresh. */
+export function verified(store, key, skip) {
+  const v = [...store.values()].filter(r => r.type === "contact" && r.contact === key && !skip(r)), yes = v.filter(r => r.ok).length;
+  return { yes, no: v.length - yes, ok: yes > v.length - yes };
+}
+/* Votes on an edit never count the editor's own. */
+export const editVotes = (store, edit, skip) => verified(store, edit.id, r => skip(r) || r.by === edit.by);
+
+/* The correction to show for a contact, or null. An owner's edit applies on their own place at once.
+   Elsewhere it needs someone else's confirmation, or one claim could redirect a whole ward's calls. */
+export function contactEdit(store, contact, place, owned, skip) {
+  const live = [...store.values()].filter(r => {
+    if (r.type !== "edit" || r.contact !== contact || !r.phone || skip(r)) return false;
+    const o = owned.get(r.place);
+    return !!o && o.by === r.by && o.at <= r.at;
+  });
+  const mine = live.find(r => r.place === place);
+  if (mine) return mine;
+  if (verified(store, contact, skip).ok) return null;
+  const net = r => { const v = editVotes(store, r, skip); return v.yes - v.no; };
+  return live.map(r => ({ r, n: net(r) })).filter(x => x.n > 0).sort((a, b) => b.n - a.n || b.r.at - a.r.at).map(x => x.r)[0] || null;
+}
+
+export function message(o) {
+  const where = [o.title, o.ward && "Ward " + o.ward, o.city].filter(Boolean).join(", ");
+  return ["Namaskara,", "",
+    o.mine ? `I am the citizen caretaker of ${where}.` : `I am writing about ${where}.`,
+    o.issues.length ? "Problem: " + o.issues.join(", ") + "." : "",
+    o.text, o.photo ? "Photo: " + o.photo : "", `Location: https://www.google.com/maps?q=${o.lat.toFixed(5)},${o.lon.toFixed(5)}`, "",
+    "Please let me know when this can be attended to. Thank you."].filter((l, i, a) => l || (i && a[i - 1])).join("\n");
+}

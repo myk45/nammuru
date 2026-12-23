@@ -14,6 +14,7 @@ import android.util.Base64;
 import android.view.ViewGroup;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -23,7 +24,6 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 import java.io.ByteArrayInputStream;
-import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -34,6 +34,7 @@ public class MainActivity extends Activity {
     /** .invalid never resolves, so nothing on the network can pose as this origin. */
     private static final String HOST = "streetkeeper.invalid";
     private static final String HOME = "https://" + HOST + "/index.html";
+    private static final long DAY = 86400000L;
     private WebView web;
     private GeolocationPermissions.Callback geoCallback;
     private String geoOrigin;
@@ -43,6 +44,7 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         WebView.setWebContentsDebuggingEnabled((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0);
+        PhotoProvider.clear(this, "shot-", 0);
         web = new WebView(this);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -93,8 +95,7 @@ public class MainActivity extends Activity {
     /** Opens WhatsApp or an email app with the picture attached; without one, falls back to the plain link. */
     private void sendPhoto(String how, String to, String subject, String text, byte[] jpg, String link) {
         String name = "send-" + System.currentTimeMillis() + ".jpg";
-        File[] old = PhotoProvider.file(this, name).getParentFile().listFiles();
-        if (old != null) for (File f : old) if (System.currentTimeMillis() - f.lastModified() > 86400000L) f.delete();
+        PhotoProvider.clear(this, "send-", DAY);
         try (OutputStream o = new FileOutputStream(PhotoProvider.file(this, name))) { o.write(jpg); }
         catch (IOException e) { open(Uri.parse(link)); return; }
         Uri u = PhotoProvider.uri(name);
@@ -131,6 +132,8 @@ public class MainActivity extends Activity {
             open(r.getUrl());
             return true;
         }
+        /* Android may stop the page's process to free memory. Start afresh instead of crashing. */
+        @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { recreate(); return true; }
     }
 
     private static String mime(String p) {
@@ -138,6 +141,8 @@ public class MainActivity extends Activity {
         if (p.endsWith(".js")) return "text/javascript";
         if (p.endsWith(".css")) return "text/css";
         if (p.endsWith(".svg")) return "image/svg+xml";
+        if (p.endsWith(".png")) return "image/png";
+        if (p.endsWith(".webmanifest")) return "application/manifest+json";
         return "application/json";
     }
 
@@ -145,6 +150,7 @@ public class MainActivity extends Activity {
         @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams params) {
             if (fileCallback != null) fileCallback.onReceiveValue(null);
             fileCallback = cb;
+            PhotoProvider.clear(MainActivity.this, "shot-", 0);   // the page has already copied earlier ones
             shotName = "shot-" + System.currentTimeMillis() + ".jpg";
             Uri out = PhotoProvider.uri(shotName);
             Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, out)
@@ -156,6 +162,7 @@ public class MainActivity extends Activity {
         }
 
         @Override public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback cb) {
+            if (!("https://" + HOST + "/").equals(origin.endsWith("/") ? origin : origin + "/")) { cb.invoke(origin, false, false); return; }
             if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) { cb.invoke(origin, true, false); return; }
             geoOrigin = origin; geoCallback = cb;
             requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, 1);

@@ -1,0 +1,41 @@
+# Changelog
+
+## 0.5.0
+
+**New**
+- Owners can correct an unverified contact: phone, WhatsApp number and email. The change shows at once on their own place. Elsewhere it shows only after someone else confirms it. The official contact stays one tap away.
+- Ward borders on the map. Tap a place's ward to see the whole ward: its score, open issues, tickets, resolved issues and the places that need attention most.
+
+**Security**
+- Newer map library, closing a known hole (CVE-2026-85061), and a security policy that stops the page running foreign code.
+- A flood of reports can no longer hide an older claim and let someone take over the place.
+- Only the person who reported an issue, or the owner of the place, can resolve it or add a ticket.
+- Opening someone else's private link no longer destroys your own account. Earlier accounts stay on the device.
+- The name derived from a person's key is always shown beside the name they chose.
+- The Android app keeps your key out of phone-to-phone copies and deletes camera originals.
+
+**Fixed**
+- "Give up ownership" did nothing on roads claimed through one of their pieces.
+- Resolved issues came back after the owner gave up a place and owned it again.
+- Tapping a road before the area had loaded left it without contacts.
+- A slow connection could post a report twice.
+- Place links did nothing in a page that was already open.
+- Drafts are kept while you look at another place, and new data no longer moves the keyboard focus.
+- Browsers that cannot draw the map now say so instead of showing an empty page.
+- Messages sent in the same second could appear in the wrong order.
+
+## 0.4.0
+
+- Private account links, encrypted messages to owners, ticket status, resolved issues.
+
+## 0.3.0
+
+- Verified and unverified contacts, installable website, saving on dead connections.
+
+## 0.2.0
+
+- Photos, current issues, road scores, simpler contacts.
+
+## 0.1.0
+
+- First version: own a road, park or lake in Bengaluru and reach its officials.

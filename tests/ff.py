@@ -1,13 +1,20 @@
 """Tiny Firefox driver over Marionette; standard library only."""
 import base64, json, os, shutil, socket, subprocess, tempfile, time
 
+CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "cache")
+def free_port():
+    with socket.socket() as s: s.bind(("127.0.0.1", 0)); return s.getsockname()[1]
+
 class FF:
-    def __init__(self, port, w=1200, h=800, touch_like=False):
+    # FF_SCREEN=1 opens real windows: machines without a graphics card only get WebGL that way, on a virtual screen.
+    def __init__(self, w=1200, h=800, port=None):
+        port = port or free_port()
         # Snap Firefox can only see non-hidden folders in home.
-        self.dir = tempfile.mkdtemp(prefix="ff-profile-", dir=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "cache"))
+        os.makedirs(CACHE, exist_ok=True)
+        self.dir = tempfile.mkdtemp(prefix="ff-profile-", dir=CACHE)
         with open(os.path.join(self.dir, "user.js"), "w") as f:
             f.write(f'user_pref("marionette.port", {port});user_pref("webgl.force-enabled", true);user_pref("geo.enabled", false);user_pref("browser.shell.checkDefaultBrowser", false);user_pref("datareporting.policy.dataSubmissionEnabled", false);user_pref("app.update.enabled", false);')
-        self.p = subprocess.Popen(["firefox", "--headless", "--marionette", "--no-remote", "--profile", self.dir, f"--width={w}", f"--height={h}"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.p = subprocess.Popen(["firefox", *([] if os.environ.get("FF_SCREEN") else ["--headless"]), "--marionette", "--no-remote", "--profile", self.dir, f"--width={w}", f"--height={h}"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         for _ in range(100):
             try: self.s = socket.create_connection(("127.0.0.1", port), 2); break
             except OSError: time.sleep(0.3)

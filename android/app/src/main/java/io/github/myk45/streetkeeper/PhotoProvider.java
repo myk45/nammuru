@@ -20,6 +20,12 @@ public class PhotoProvider extends ContentProvider {
         d.mkdirs();
         return new File(d, name);
     }
+    /** Deletes photos whose name starts with prefix and that are older than age, in milliseconds. Camera originals can hold a GPS position. */
+    static void clear(Context c, String prefix, long age) {
+        File[] all = file(c, "x").getParentFile().listFiles();
+        if (all == null) return;
+        for (File f : all) if (f.getName().startsWith(prefix) && System.currentTimeMillis() - f.lastModified() >= age) f.delete();
+    }
     static Uri uri(String name) { return Uri.parse("content://" + AUTHORITY + "/" + name); }
 
     private File at(Uri u) throws FileNotFoundException {

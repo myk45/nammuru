@@ -1,0 +1,37 @@
+"""Votes on contacts, an owner's correction, and the ward screen."""
+from ui import *
+a, b = people({}, {"size": PHONE})
+NEW = "+919811122233"
+hrefs = lambda x: " ".join(x.js("return [...document.querySelectorAll('#body a.act')].map(x=>x.getAttribute('href').split('?')[0])"))
+badges = lambda x: x.js("return [...document.querySelectorAll('.badge')].map(b=>b.textContent)")
+try:
+    at = a.tap_road(); b.load(at)
+    ok("every contact starts unverified", len(badges(a)) >= 2 and set(badges(a)) == {"Unverified"}, badges(a)); ok("only an owner can edit", "Edit contact" not in a.text())
+    b.press("Unverified"); time.sleep(.3); b.choose("Yes"); ok("a yes shows a check mark to others", a.until("document.querySelectorAll('.badge.yes svg').length===1"))
+    b.press("Verified"); time.sleep(.3); b.choose("No"); ok("a changed answer replaces the first", a.until("!document.querySelector('.badge.yes')"))
+    # The owner corrects the first contact.
+    a.press("Own this"); a.has("You own this"); before = hrefs(a)
+    a.press("Edit contact"); time.sleep(.3); a.fill("12345", "", ""); a.choose("Save"); ok("a short number is refused", "not a full phone number" in a.toast(), a.toast())
+    a.press("Edit contact"); time.sleep(.3); a.shoot("s_edit"); a.fill("98111 22233", "9811122244", "new.engineer@example.in"); a.choose("Save")
+    ok("the owner's place uses the new details", a.has("Edited by you") and all(s in hrefs(a) for s in ("tel:" + NEW, "wa.me/919811122244", "sms:" + NEW, "mailto:new.engineer@example.in")), hrefs(a))
+    ok("others see it on this place, unverified", b.has("Edited by") and "tel:" + NEW in hrefs(b) and badges(b)[0] == "Unverified", b.text())
+    b.press("Show official"); ok("the official contact is one tap away", b.until("!document.querySelector('#body a.act').getAttribute('href').includes('%s')" % NEW, 5)); b.press("Show edited")
+    a.press("Unverified"); time.sleep(.3); ok("the editor cannot confirm it", "someone else has to confirm" in a.toast(), a.toast())
+    # Another road in the same ward, with the same engineer.
+    other = b.page("""(()=>{const s=__sk,here=s.sel;const all=[];for(const f of s.map.querySourceFeatures('places')){const p=s.places.find(f.properties.id);if(p&&p.id!==here.id&&p.kind==='road'&&p.ward===here.ward&&!p.works.length&&!here.works.length)all.push(p)}
+      const p=all[0];return p?`#${p.id}@${p.lat},${p.lon}`:''})()""")
+    if ok("found another road in the ward", bool(other)):
+        b.load(other); ok("an unconfirmed edit does not spread", b.has("Contact") and NEW not in hrefs(b), hrefs(b))
+        b.load(at); b.has("Edited by"); b.press("Unverified"); time.sleep(.3); b.choose("Yes"); ok("someone else confirms it", a.until("document.querySelector('.badge.yes')"))
+        b.load(other); ok("a confirmed edit applies across the ward", b.has("Edited by") and NEW in hrefs(b), hrefs(b)); b.load(at)
+    # Wards.
+    ok("ward borders are drawn", a.page("__sk.map.queryRenderedFeatures({layers:['ward']}).length>0||__sk.map.querySourceFeatures('ward').length>0"))
+    b.press("Garbage"); b.press("Report issue"); a.has("Current issues (1)"); a.press("Ward "); ok("the ward screen shows an average", a.has("Ward score") and a.score() == "8", a.text())
+    facts = a.js("return [...document.querySelectorAll('.facts b')].map(x=>x.textContent)"); ok("and counts", facts == ["1", "0", "0", "1"], facts); time.sleep(1); a.shoot("s_ward")
+    a.press(b.js("return document.querySelector('h1').textContent"), "#body .list"); ok("a place opens from the ward", a.has("Current issues (1)"))
+    a.press("Remove edit"); time.sleep(.3); a.choose("Remove edit"); ok("removing an edit restores the official contact", b.lacks("Edited by") and hrefs(a) == before, hrefs(a))
+    # A ward nobody has touched must not look perfect.
+    empty = b.page("(()=>{const w=__sk.places.wardShapes('bengaluru')[0].box;return JSON.stringify([(w[0]+w[2])/2,(w[1]+w[3])/2])})()"); b.js("document.getElementById('close').click()")
+    b.page("__sk.map.jumpTo({center:%s,zoom:16.5});0" % empty); time.sleep(1.5); b.tap_road(); b.press("Ward "); ok("an untouched ward has no score", b.has("Not enough reports yet") and b.score() == "", b.text())
+finally: finish("CONTACTS", a, b)
+sys.exit(bool(failures))

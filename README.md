@@ -16,6 +16,8 @@ This is a prototype, starting with Bengaluru.
 
 ![The web version with an unowned road selected](docs/screenshots/desktop.png)
 
+<img src="docs/screenshots/ward.png" width="300" alt="A ward with its border, its score out of 10, and counts of open, ticketed and resolved issues">
+
 <sub>Sample reports, not real ones. Road photo: [Gangaasoonu](https://commons.wikimedia.org/wiki/File:Roads_deformed_T_munnekollala_Bengaluru.jpg), CC BY-SA 4.0.</sub>
 
 ## How it works
@@ -25,13 +27,16 @@ This is a prototype, starting with Bengaluru.
 3. Pick a problem and add a photo. Report it publicly, then call, WhatsApp, SMS or email the engineer or MLA. The message is written for you.
 4. Once a complaint is filed with the city, tap **Ticket raised?** on the issue and add its number. Everyone then sees that status.
 5. When it is fixed, the owner, or whoever reported it, taps **Mark as resolved**.
-6. Tap **Message owner** to write to the owner privately. Replies appear in **My places**.
+6. Tap the ward under a place's name to see its border, score and the places that need attention.
+7. Tap **Message owner** to write to the owner privately. Replies appear in **My places**.
 
 The Android app attaches the photo itself to WhatsApp and email. SMS and the web version send a link to it.
 
 ### Score
 
-An owned place starts at 10. Each kind of open problem takes off 1 to 3 points, however many people report it, and one more point goes if any has waited over 30 days. 8 to 10 is good, 5 to 7 is fair, below 5 is bad. The weights are in `web/core.js`. A 10 means nobody has reported a problem, not that someone has inspected the road.
+An owned place starts at 10. Each kind of open problem takes off 1 to 3 points, however many people report it, and one more point goes if any has waited over 30 days. 8 to 10 is good, 5 to 7 is fair, below 5 is bad. The weights are in `web/js/core.js`. A 10 means nobody has reported a problem, not that someone has inspected the road.
+
+A ward's score is the average over the places in it that people own or have reported on. A ward with none shows "Not enough reports yet", never a perfect score.
 
 "Owning" a place is a volunteer promise to look after it. It gives no legal right over it.
 
@@ -50,16 +55,18 @@ GBA does not publish a ward-by-ward engineer list. The app infers it from who ru
 
 Every contact starts as **Unverified**. Anyone who has tried one can tap that label and say whether it reached the right person. It becomes **Verified** when more people say yes than no. Votes are anonymous, so treat the mark as a hint, not proof.
 
+The owner of a place can correct an unverified contact with another phone, WhatsApp number or email. The correction shows at once on that place, marked as edited, with the official contact one tap away. On other places it shows only after someone other than the editor confirms it, because one anonymous claim should not be able to redirect a whole ward's calls. One determined person with two accounts still could, so check a number you do not recognise.
+
 ## Shared data and privacy
 
 There is no server. Claims and reports are small signed records on public [Nostr](https://nostr.com) relays. Photos go to free public [Blossom](https://github.com/hzrd149/blossom) hosts, two copies each; the hosts set their own limits and may remove them. Your identity is a key pair created on your device.
 
 - Everything you claim, report or photograph is public as soon as you add it. You can delete your own reports and photos, but copies may survive elsewhere.
 - Photos are shrunk on your device first, which removes their GPS position and camera details.
-- There is no signup, so an incognito window, a cleared browser or a new phone cannot know you. Copy your **private link** from **My places** and open it there to continue with the same account. Anyone who has the link can act as you. Without it, a lost account cannot be recovered.
+- There is no signup, so an incognito window, a cleared browser or a new phone cannot know you. Copy your **private link** from **My places** and open it there to continue with the same account. Anyone who has the link can act as you. Without it, a lost account cannot be recovered. Never open a private link someone else sent you as your own: they can use that account too. Your previous account stays on the device, under **My places**.
 - A new device asks whether you already have an account before it starts one. This prevents accidental second accounts. It cannot stop someone who makes several on purpose.
 - Messages to owners are encrypted (NIP-44), so only the two of you can read them. Others can see that two accounts wrote to each other, and when. There are no phone notifications; messages show when the app is open.
-- The first claim wins. Timestamps are set by the claimant's device, so a modified client could backdate a claim. Stronger claim checks and a server of our own are needed before a wide launch.
+- The first claim wins. Timestamps are set by the claimant's device, so a modified client could backdate a claim. Other people's reports can be resolved only by whoever owned the place at that time. Stronger claim checks and a server of our own are needed before a wide launch.
 - The app contacts OpenFreeMap (map tiles), Nominatim (search), Overpass (taps outside Bengaluru), the relays and the photo hosts.
 
 ### Moderation
@@ -73,18 +80,19 @@ Outside Bengaluru the map and ownership already work, using live OpenStreetMap l
 1. Write a builder like `tools/build_bengaluru.py` that produces `web/data/<city>/officials.json`, `wards.geojson` and the `t/` tiles.
 2. Add the city to `web/data/cities.json`.
 
-`officials.json` and some labels in `web/app.js` (such as the corporation name in messages) still follow Bengaluru's structure and will need generalising with the second city.
+`officials.json` and some labels in `web/js/` (such as the corporation name in messages) still follow Bengaluru's structure and will need generalising with the second city.
 
 ## Development
 
+There is no build step and nothing to install besides Python 3 and Firefox.
+
 ```sh
-python3 -m http.server 8377                   # then open http://localhost:8377/web/
-python3 tests/run_core.py                     # logic tests, needs Firefox
-python3 tests/e2e.py                          # two browsers sharing a claim
-python3 tests/people.py                       # messages, private link, incognito
-python3 tests/reconnect.py                    # saving after connections die
-cd android && ./gradlew assembleRelease       # needs JDK 17 and the Android SDK
+python3 tests/testsite.py         # a local copy with its own relays and photo host, at the address it prints
+python3 tests/run.py              # every test, about a minute
+python3 tests/run.py --live       # the browser tests against the published site, in a throwaway space
 ```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how the code is organised and how to release.
 
 Rebuild the Bengaluru pack by saving three files to `cache/`: `works_list.json` and `works_geojson.json` from the GBA Naksha API (`/api/works/list`, `/api/works/geojson`) and `wards.geojson` from bharatlas. Then run `tools/fetch_osm.py`, `tools/fetch_works.py` and `tools/build_bengaluru.py`.
 
