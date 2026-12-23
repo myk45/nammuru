@@ -18,6 +18,10 @@ This is a prototype, starting with Bengaluru.
 |---|---|---|
 | ![An unowned road painted orange, with a problem and photo being added](docs/screenshots/report.png) | ![An owned road scoring 7 out of 10, with a ticket raised for its one open issue](docs/screenshots/owned.png) | ![Call, WhatsApp, SMS and Email buttons for the ward engineer and MLA](docs/screenshots/contact.png) |
 
+**Watch the 30 second demo on Android** (sample data):
+
+<a href="https://github.com/myk45/nammuru/blob/main/docs/nammuru-demo.mp4"><img src="docs/screenshots/video.png" width="260" alt="Play the 30 second Nammuru demo"></a>
+
 ![The web version with an unowned road selected](docs/screenshots/desktop.png)
 
 <img src="docs/screenshots/ward.png" width="300" alt="A ward with its border, its score out of 10, and counts of open, ticketed and resolved issues">
