@@ -13,8 +13,6 @@ import * as contacts from "./contacts.js";
 import * as net from "./net.js";
 import * as places from "./places.js";
 import * as sheet from "./sheet.js";
-import * as fun from "./fun.js";
-import { outline } from "./map.js";
 
 const PROBLEMS = {
   road: ["Pothole", "Garbage", "Streetlight", "Broken footpath", "Waterlogging", "Open drain", "Fallen tree"],
@@ -43,34 +41,26 @@ export function placeScreen(p, go) {
   const update = () => { if (sheet.showing(screen)) sheet.redraw(); };
   /* A button that publishes: blocked while it works, and it says so if it fails. */
   const act = (b, f) => { b.onclick = async () => { b.disabled = true; await f(); b.disabled = false; }; return b; };
-  /* cheer: what fun mode plays once it is saved. */
-  const saves = (b, f, done, cheer) => act(b, async () => {
-    const badges = fun.badgeWatch();
-    if (!await gated(f)) return;
-    if (done) toast(done);
-    if (cheer) cheer();
-    badges();
-  });
+  const saves = (b, f, done) => act(b, async () => { if (await gated(f) && done) toast(done); });
 
   function ownerBox(o, open) {
-    if (!o) return el("div", { class: "owner" }, el("strong", {}, "No owner yet"), saves(btn(`Own this ${p.kind}`, "main"), () => net.claim(p), `${p.title} is yours to look after.`, () => fun.kerb(outline(p))));
+    if (!o) return el("div", { class: "owner" }, el("strong", {}, "No owner yet"), saves(btn(`Own this ${p.kind}`, "main"), () => net.claim(p), `${p.title} is yours to look after.`));
     const mine = o.by === me;
     const action = mine
       ? act(btn("Give up ownership", "quiet"), async () => {
         if (await sure(`Give up ${p.title}?`, "Someone else can then take it.", "Give it up") && await gated(() => net.release(p, places.same(p)))) toast("Released.");
       })
       : btn("Message owner", "small", () => go.chat(o.by, { place: o.place, title: p.title, lat: p.lat, lon: p.lon }, o.name));
-    return el("div", { class: "owner taken" }, mine && fun.on() && fun.mood(p.kind, score(open, now()).n), el("div", {}, el("strong", {}, mine ? "You own this" : `Owned by ${displayName(o.by, o.name)}`), el("p", { class: "sub" }, "Since " + ago(o.at)), action), scoreBox(score(open, now())));
+    return el("div", { class: "owner taken" }, el("div", {}, el("strong", {}, mine ? "You own this" : `Owned by ${displayName(o.by, o.name)}`), el("p", { class: "sub" }, "Since " + ago(o.at)), action), scoreBox(score(open, now())));
   }
 
-  function issueRow(r, mine, open) {
+  function issueRow(r, mine) {
     const author = r.by === me, row = el("div", { class: "links" }, btn("History", "small", () => go.issue(p, r.id)));
-    if (author || mine) row.append(saves(btn("Mark as resolved", "small"), () => net.resolve(p, r), "Marked as resolved.",
-      () => fun.play("fixed", `Fixed! ${score(open, now()).n} → ${score(open.filter(x => x.id !== r.id), now()).n}`)),
+    if (author || mine) row.append(saves(btn("Mark as resolved", "small"), () => net.resolve(p, r), "Marked as resolved."),
       act(btn(r.ticket ? "Edit ticket" : "Ticket raised?", "small"), async () => {
         const got = await askText("Ticket raised", "Add this once a complaint is filed with the city. The number is optional and public.",
           [{ label: "Ticket number", placeholder: "Ticket number", maxlength: 30, optional: true, value: r.ticket ? r.ticket.no : "" }], "Save");
-        if (got && await gated(() => net.ticket(p, r, got[0]))) { toast("Status updated."); if (!r.ticket) fun.play("ticket"); }
+        if (got && await gated(() => net.ticket(p, r, got[0]))) toast("Status updated.");
       }));
     if (author) row.append(act(btn("Delete", "small quiet"), async () => {
       if (!await sure("Delete this report?", r.img ? "Its photo is deleted too." : "", "Delete report")) return;
@@ -139,7 +129,7 @@ export function placeScreen(p, go) {
     update();
     const key = d.key, sent = await gated(() => net.report(p, key, { text: d.text.trim(), issues: [...d.issues], img: d.photo && d.photo.img }));
     if (d.key === key) d.state = sent ? "posted" : "new";   // the draft stays, so the contact buttons still carry it
-    if (sent) { toast("Reported. Now send it to an engineer below."); fun.play("report"); }
+    if (sent) toast("Reported. Now send it to an engineer below.");
     update();
   }
 
@@ -227,7 +217,7 @@ export function placeScreen(p, go) {
       open.length > 0 && el("p", { class: "status" }, "Status: " + [raised && `${plural(raised, "ticket")} raised`, waiting && `${waiting} reported, no ticket yet`].filter(Boolean).join(", ")),
       ownerBox(o, open),
       (o || open.length > 0) && el("h2", {}, open.length ? `Current issues (${open.length})` : "No current issues"),
-      open.length > 0 && el("ul", { class: "issues" }, open.slice(0, MOST_SHOWN).map(r => issueRow(r, mine, open))),
+      open.length > 0 && el("ul", { class: "issues" }, open.slice(0, MOST_SHOWN).map(r => issueRow(r, mine))),
       done.length > 0 && el("h2", {}, `Resolved (${done.length})`),
       done.length > 0 && el("ul", { class: "issues" }, done.slice(0, MOST_RESOLVED).map(resolvedRow)),
       el("h2", {}, "Report a problem"), chips, photoRow(), details, el("div", { class: "row" }, report, btn("Share", "", share)),

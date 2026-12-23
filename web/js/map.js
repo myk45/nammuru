@@ -19,8 +19,6 @@ export const zoom = () => map.getZoom();
 export const jump = (lon, lat, z) => map.jumpTo({ center: [lon, lat], zoom: z });
 export const ease = (lon, lat, z) => map.easeTo({ center: [lon, lat], zoom: z });
 
-/* The shape of a place on the screen, as lists of [x, y]. */
-export const outline = p => p.lines.map(l => l.map(c => { const q = map.project(c); return [q.x, q.y]; }));
 /* start: { center, zoom }. Resolves once the map can be drawn on. */
 export function create(start) {
   map = new window.maplibregl.Map({ container: "map", style: MAP_STYLE, center: start.center, zoom: start.zoom,
