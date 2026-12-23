@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.0
+
+- Report a wrong contact: tap **Wrong contact?** under any engineer or MLA. No account is needed. The report is encrypted, so nobody else sees the number you suggest.
+- We check each report with an official source. Corrected contacts reach the website and the Android app without an update, and show the date they were checked.
+
 ## 0.8.1
 
 - Contacts can no longer be edited inside the app, and earlier edits are ignored. Accounts are anonymous, so an edit could have sent people's calls to a stranger.

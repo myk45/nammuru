@@ -1,4 +1,5 @@
 """Votes on contacts and the ward screen."""
+import json
 from ui import *
 a, b = people({}, {"size": PHONE})
 hrefs = lambda x: " ".join(x.js("return [...document.querySelectorAll('#body a.act')].map(x=>x.getAttribute('href').split('?')[0])"))
@@ -16,6 +17,17 @@ try:
     b.press("Verified"); time.sleep(.3); b.choose("No"); ok("a changed answer replaces the first", a.until("!document.querySelector('.badge.yes')"))
     # Not even an owner can change who people call.
     before = hrefs(a); a.press("Own this"); a.has("You own this"); ok("an owner cannot edit a contact", "Edit contact" not in a.text() and hrefs(a) == before, a.text())
+    # Reporting a wrong contact: private, and it changes nothing by itself.
+    b.press("Wrong contact?"); b.box(); b.choose("The number does not work"); b.until("document.querySelectorAll('dialog[open] input').length===4"); b.shoot("s_wrong")
+    b.fill("Right Name", "98111 22233", "", "GBA website"); b.choose("Send report"); ok("anyone can report a wrong contact", b.until("document.getElementById('toast').textContent.includes('We will check it')"), b.toast())
+    ok("a report changes no contact", hrefs(b) == before and hrefs(a) == before)
+    if not LIVE:
+        sent = [e for e in RELAYS[0].events.values() if ":wrong:" in str(e["tags"])]
+        ok("the report is encrypted", len(sent) == 1 and not any(s in str(sent) for s in ("98111", "Right Name", "does not work")), sent)
+        old = a.js("return document.querySelector('#body a.act').getAttribute('href')")[5:]
+        SERVER.rules["/web/corrections.json"] = [(r"(?s)^.*$", json.dumps({old: {"name": "Checked Person", "phone": "+919811122244", "checked": "2026-12-23", "source": "https://example.in/list"}}))]
+        a.load(at); ok("a checked correction reaches everyone", a.has("Checked Person") and a.has("Checked 23 Dec 2026") and "tel:+919811122244" in hrefs(a) and "tel:+" + old not in hrefs(a), a.text()); a.shoot("s_checked")
+        del SERVER.rules["/web/corrections.json"]; a.load(at); a.has("Contact")
     # Wards.
     ok("ward borders are drawn", a.page("__sk.map.queryRenderedFeatures({layers:['ward']}).length>0||__sk.map.querySourceFeatures('ward').length>0"))
     b.press("Garbage"); b.press("Report issue"); a.has("Current issues (1)"); a.press("Ward "); ok("the ward screen shows an average", a.has("Ward score") and a.score() == "8", a.text())

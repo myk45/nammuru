@@ -65,7 +65,15 @@ GBA does not publish a ward-by-ward engineer list. The app infers it from who ru
 
 Every contact starts as **Unverified**. Anyone who has tried one can tap that label and say whether it reached the right person. It becomes **Verified** when more people say yes than no. Votes are anonymous, so treat the mark as a hint, not proof.
 
-Nobody can change a contact from inside the app, not even the owner of a place. Accounts are anonymous, so an edit could redirect a whole ward's calls to a stranger. Contacts change only in the city data in this repository.
+Nobody can change a contact from inside the app, not even the owner of a place. Accounts are anonymous, so an edit could redirect a whole ward's calls to a stranger. Instead, anyone can tap **Wrong contact?** and say what is wrong. The report is encrypted to the project's own key. An hourly job opens it and files an issue in a private project, so a made-up number is never shown to anyone. The code is `tools/collect_reports.mjs`.
+
+After checking a report with an official source, add the fix to `web/corrections.json` and push. The website and the Android app both read that file:
+
+```json
+{ "919480688140": { "name": "New Name", "phone": "+919480600000", "checked": "2026-12-23", "source": "https://..." } }
+```
+
+The key is the number listed now, without `+`. Leave out whatever has not changed.
 
 ## Shared data and privacy
 

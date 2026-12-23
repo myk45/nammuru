@@ -2,7 +2,7 @@
 import * as core from "./core.js";
 import { BRIDGE, GEOCODER, TESTING } from "./config.js";
 import { $, el, plural, toast } from "./dom.js";
-import { hidden, loadBlocks, onChange, owned, records } from "./store.js";
+import { hidden, loadBlocks, loadCorrections, onChange, owned, records } from "./store.js";
 import { openLink } from "./gate.js";
 import * as map from "./map.js";
 import * as messages from "./messages.js";
@@ -118,6 +118,7 @@ async function start() {
   privateLink();
   net.followMe();
   loadBlocks().catch(() => { /* the next visit tries again */ });
+  loadCorrections().catch(() => { /* the listed contacts are shown until then */ });
   // Website only: the Android app already carries its own files.
   if ("serviceWorker" in navigator && !BRIDGE) navigator.serviceWorker.register("sw.js").catch(() => { /* works without it */ });
   const raw = await ready;

@@ -21,6 +21,7 @@ const PROBLEMS = {
   other: ["Garbage", "Lighting", "Broken equipment", "Plants dying", "Locked gate", "Toilet"] };
 const MOST_SHOWN = 30, MOST_RESOLVED = 5;
 const now = () => Date.now() / 1000;
+const day = iso => new Date(iso + "T12:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
 /* What someone is writing. Kept per place, so looking elsewhere does not lose it. */
 const drafts = new Map();
@@ -163,7 +164,11 @@ export function placeScreen(p, go) {
       });
       return el("div", { class: "person" }, el("div", { class: "who" }, el("b", {}, c.name), badge), el("span", { class: "sub" }, role), el("div", { class: "acts" },
         button("Call", c.phone, () => "tel:" + c.phone), button("WhatsApp", digits, m => `https://wa.me/${digits}?text=${m}`),
-        button("SMS", c.phone, m => `sms:${c.phone}?body=${m}`), c.email && button("Email", c.email, (m, t) => `mailto:${c.email}?subject=${t}&body=${m}`)));
+        button("SMS", c.phone, m => `sms:${c.phone}?body=${m}`), c.email && button("Email", c.email, (m, t) => `mailto:${c.email}?subject=${t}&body=${m}`)),
+        el("div", { class: "links" }, act(btn("Wrong contact?", "small quiet"), async () => {
+          const send = await contacts.askWrong(c, role, ward);
+          if (send && await gated(send)) toast("Thank you. We will check it.");
+        }), c.checked && (c.source ? ext(c.source, "Checked " + day(c.checked)) : el("span", { class: "sub" }, "Checked " + day(c.checked)))));
     }
     /* Nobody holds the seat, so say that, and offer the corporation's control room instead. */
     function vacancy() {

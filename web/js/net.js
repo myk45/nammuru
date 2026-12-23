@@ -1,6 +1,6 @@
 /* Which records to follow on the public relays, and how to publish mine. */
 import { KIND, geohash, nextTerms, parse } from "./core.js";
-import { NS, RELAYS, TESTING } from "./config.js";
+import { INBOX, NS, RELAYS, TESTING } from "./config.js";
 import { me, sign } from "./account.js";
 import { myName, records, seen, slot, take } from "./store.js";
 import { Link, readAll } from "./relay.js";
@@ -126,5 +126,7 @@ export const removeStep = (p, r, s) => publish({ d: s.d, type: "step", area: cel
 export const flag = (p, r) => mark("report", p, r);
 export const vote = (p, contact, ok) =>
   publish({ d: `${NS}:contact:${contact}`, type: "contact", area: contactArea(p.city), content: { ...about(p), contact, ok } });
+export const reportWrong = box =>
+  publish({ d: `${NS}:wrong:${INBOX}:${Date.now()}`, type: "wrong", area: "wrong", to: INBOX, content: { to: INBOX, box } });
 export const sendMessage = (peer, box) =>
   publish({ d: `${NS}:msg:${peer}:${Date.now()}`, type: "msg", area: "msg", to: peer, content: { to: peer, box } });

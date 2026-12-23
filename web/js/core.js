@@ -85,9 +85,9 @@ export function parse(ev, now, ns) {
     if (!ev.tags.some(t => t[0] === "t" && t[1] === ns)) return null;
     const d = (ev.tags.find(t => t[0] === "d") || [])[1] || "", c = JSON.parse(ev.content);
     if (ev.created_at > now + 600 || ev.created_at < LAUNCH) return null;
-    if (c.type === "msg") {        // private: only the two people can read the box
-      if (!isHex(c.to) || c.to === ev.pubkey || typeof c.box !== "string" || !d.startsWith(`${ns}:msg:${c.to}:`)) return null;
-      return { id: ev.id, by: ev.pubkey, at: ev.created_at, d, type: "msg", to: c.to, box: c.box };
+    if (c.type === "msg" || c.type === "wrong") {   // private: only the two people can read the box
+      if (!isHex(c.to) || c.to === ev.pubkey || typeof c.box !== "string" || !d.startsWith(`${ns}:${c.type}:${c.to}:`)) return null;
+      return { id: ev.id, by: ev.pubkey, at: ev.created_at, d, type: c.type, to: c.to, box: c.box };
     }
     if (!isPlace(c.place) || !["own", "release", "update", "gone", "fixed", "ticket", "report", "contact", "step"].includes(c.type)) return null;
     // One slot per person per place, so a later release replaces the claim.
@@ -222,6 +222,28 @@ export function verified(store, key, skip) {
   const v = [...store.values()].filter(r => r.type === "contact" && r.contact === key && !skip(r)), yes = v.filter(r => r.ok).length;
   return { yes, no: v.length - yes, ok: yes > v.length - yes };
 }
+/* ---------- wrong contacts ---------- */
+export const WRONG = ["The number does not work", "It is someone else's number", "This person was transferred"];
+/* The text of a report after opening it, checked. Null if it breaks a rule. */
+export function wrongReport(text) {
+  try {
+    const c = JSON.parse(text);
+    if (!isContact(c.contact) || !WRONG.includes(c.reason)) return null;
+    return { contact: c.contact, reason: c.reason, ward: clean(c.ward, 60), name: clean(c.name, 80), phone: clean(c.phone, 20), email: clean(c.email, 120), found: clean(c.found, 200) };
+  } catch (e) { return null; }
+}
+/* The official with our checked corrections applied. `file` is corrections.json: the listed number's digits -> what changed. */
+export function corrected(person, file) {
+  const key = person.phone.slice(1), c = Object.hasOwn(file, key) ? file[key] : null, out = { ...person, key, checked: "", source: "" };
+  if (!c) return out;
+  if (/^\+\d{10,15}$/.test(c.phone)) out.phone = c.phone;
+  if (typeof c.name === "string" && c.name.trim()) out.name = clean(c.name, 80);
+  if (typeof c.email === "string") out.email = /^[a-z0-9._+-]{1,64}@[a-z0-9.-]{1,64}\.[a-z]{2,20}$/i.test(c.email) ? c.email : "";
+  if (/^\d{4}-\d\d-\d\d$/.test(c.checked)) out.checked = c.checked;
+  if (/^https:\/\/[^\s"<>]+$/.test(c.source)) out.source = c.source;
+  return out;
+}
+
 export function message(o) {
   const where = [o.title, o.ward && "Ward " + o.ward, o.city].filter(Boolean).join(", ");
   return ["Namaskara,", "",

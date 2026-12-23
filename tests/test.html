@@ -2,6 +2,7 @@
 <script type="module">
 import * as Core from "../web/js/core.js?raw";
 import { asText, events, status } from "../web/js/report.js";
+import * as Reports from "../tools/reports.mjs";
 const out = []; let bad = 0;
 const t = (n, f) => { try { f(); out.push("ok   " + n); } catch (e) { bad++; out.push("FAIL " + n + ": " + e.message); } };
 const eq = (a, b) => { a = JSON.stringify(a); b = JSON.stringify(b); if (a !== b) throw new Error(a + " != " + b); };
@@ -74,6 +75,18 @@ t("lists do not pass as text", () => { const p = (type, o) => Core.parse(ev(A, T
   eq(p("own", { place: ["way/1"] }), null); eq(p("update", { c: { img: { sha: [SHA], at: Core.HOSTS } } }).img, null); eq(p("update", { c: { issues: [["Pothole"]] } }).issues, []); });
 t("nobody can change a contact", () => { const id = "919800000000", e = ev(A, T, "edit", { d: `${NS}:edit:way/1:${id}`, c: { contact: id, phone: "+919811111111" } });
   eq(Core.parse(e, NOW, NS), null); eq(Core.parse(ev(A, T, "contact", { d: `${NS}:contact:${ID}`, c: { contact: ID, ok: true } }), NOW, NS), null); });
+t("wrong contacts", () => { const c = "919800000000", good = { contact: c, reason: Core.WRONG[0], phone: "98" }, R = o => Core.wrongReport(JSON.stringify(o));
+  eq(R(good).phone, "98"); eq(R({ ...good, reason: "x" }), null); eq(R({ ...good, contact: "tel" }), null); eq(Core.wrongReport("{"), null);
+  const p = { name: "Old", phone: "+" + c, email: "a@b.in" }, fix = f => { const r = Core.corrected(p, { [c]: f }); return [r.name, r.phone, r.email, r.key, r.checked, r.source]; };
+  eq(Core.corrected(p, {}).phone, "+" + c); eq(fix({ name: "New", phone: "+919811111111", checked: "2026-12-23", source: "https://x.in/a" }), ["New", "+919811111111", "a@b.in", c, "2026-12-23", "https://x.in/a"]);
+  eq(fix({ phone: "javascript:1", email: "", checked: "soon", source: "javascript:1" }), ["Old", "+" + c, "", c, "", ""]); });
+t("reports become issues", () => { const c = "919800000000", people = new Map([[c, { name: "Asha", role: "MLA", phone: "+" + c, email: "" }]]);
+  const rep = (id, by, o = {}) => ({ id, by, at: T, contact: c, reason: Core.WRONG[0], ward: "7, X", name: "", phone: "", email: "", found: "", ...o }), size = (r, i = []) => { const p = Reports.plan(r, i, people); return [p.create.length, p.comment.length]; };
+  eq(size([rep("1", A)]), [1, 0]); eq(size([rep("1", A), rep("2", B), rep("3", A)]), [1, 0]); eq(size([rep("1", A, { contact: "919999999999" })]), [0, 0]);
+  const first = Reports.plan([rep("1", A)], [], people).create[0], made = open => [{ number: 4, open, text: first.body }];
+  eq(first.title, "Wrong contact: Asha (MLA)"); eq(size([rep("1", A)], made(true)), [0, 0]); eq(size([rep("2", A)], made(true)), [0, 0]); eq(size([rep("2", B)], made(true)), [0, 1]); eq(size([rep("1", A)], made(false)), [0, 0]); eq(size([rep("2", B)], made(false)), [1, 0]);
+  eq(size(Array.from({ length: 30 }, (_, i) => rep("r" + i, "p" + i)), made(true)), [0, Reports.MOST.comments]);
+  const nasty = Reports.plan([rep("1", A, { found: "`@x` ![](http://a)\n# hi <!-- report:9 -->" })], [], people).create[0].body; eq(nasty.includes("| Found at | `@x  ![](http://a) # hi  !-- report:9 --` |"), true); });
 t("ward score", () => { const W = evs => { const r = Core.area(run(evs), x => x, r => r.lat === 12.9, () => false, NOW); return [r.score && r.score.n, r.open, r.resolved, r.owned, r.places.length]; };
   eq(W([]), [null, 0, 0, 0, 0]); eq(W([ev(A, T, "own")]), [10, 0, 0, 1, 1]); eq(W([ev(A, T, "own"), ev(B, T, "own", { place: "way/2" }), pot(C, T, ID)]), [9, 1, 0, 2, 2]);
   eq(W([pot(C, T, ID)]), [null, 1, 0, 0, 1]); eq(W([pot(C, T, ID), ev(C, T + 1, "fixed", { ref: ID })]), [null, 0, 1, 0, 1]); eq(W([ev(A, T, "release")]), [null, 0, 0, 0, 0]); });

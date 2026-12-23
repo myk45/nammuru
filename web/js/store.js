@@ -1,5 +1,5 @@
 /* Every checked record we know, whoever sent it. The rules are in core.js. */
-import { add, autoName, owners, parse } from "./core.js";
+import { add, autoName, corrected, owners, parse } from "./core.js";
 import { BRIDGE, NS, SITE } from "./config.js";
 import { me } from "./account.js";
 import * as storage from "./storage.js";
@@ -56,6 +56,15 @@ export async function loadBlocks() {
   blocked = { posts: new Set(b.posts), people: new Set(b.people), photos: new Set(b.photos) };
   changed();
 }
+/* Checked corrections to contacts, also read from the site, so a fix needs no new app. */
+let fixes = {};
+export async function loadCorrections() {
+  const r = await fetch((BRIDGE ? SITE : "") + "corrections.json");
+  if (!r.ok) throw new Error("corrections " + r.status);
+  fixes = await r.json();
+  changed();
+}
+export const upToDate = person => corrected(person, fixes);
 export const hidden = r => mute.has(r.id) || blocked.posts.has(r.id) || blocked.people.has(r.by) || !!(r.img && blocked.photos.has(r.img.sha));
 export const banned = by => blocked.people.has(by);
 export function hide(r) { mute.add(r.id); storage.setJSON("hidden", [...mute].slice(-500)); changed(); }
