@@ -17,7 +17,7 @@ def ok(n, c):
     global bad; bad += not c; print(("ok   " if c else "FAIL ") + n, flush=True)
 try:
     b.go("http://127.0.0.1:8377/tests/test.html"); b.js("localStorage.setItem('sk.view',JSON.stringify({center:[77.5836,12.93],zoom:16.5}))")
-    b.go("http://127.0.0.1:8377/web/index.html?ns=r%d" % time.time()); b.wait("document.body.dataset.ready==='1'", 40)
+    b.go("http://127.0.0.1:8377/web/index.html?ns=r%d" % time.time()); b.wait("document.body.dataset.ready==='1'", 40); b.js("localStorage.removeItem('sk.new')")
     # Sockets opened before `cut` swallow everything sent and received.
     b.js("""(window.wrappedJSObject||window).eval(`window.cut=0;window.seen=new WeakMap();window.dropped=0;(()=>{const s=WebSocket.prototype.send;WebSocket.prototype.send=function(d){
       if(!seen.has(this))seen.set(this,performance.now());if(seen.get(this)<cut){dropped++;return}return s.call(this,d)};

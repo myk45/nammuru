@@ -76,6 +76,14 @@ public class MainActivity extends Activity {
             Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text);
             runOnUiThread(() -> startActivity(Intent.createChooser(i, null)));
         }
+        /* The WebView refuses clipboard access to the page. */
+        @JavascriptInterface public void copy(String text) {
+            android.content.ClipData c = android.content.ClipData.newPlainText("Streetkeeper", text);
+            android.os.PersistableBundle b = new android.os.PersistableBundle();
+            b.putBoolean("android.content.extra.IS_SENSITIVE", true);   // hides the preview on Android 13+
+            c.getDescription().setExtras(b);
+            runOnUiThread(() -> getSystemService(android.content.ClipboardManager.class).setPrimaryClip(c));
+        }
         @JavascriptInterface public void sendPhoto(String how, String to, String subject, String text, String jpg, String link) {
             byte[] b = Base64.decode(jpg, Base64.DEFAULT);
             runOnUiThread(() -> MainActivity.this.sendPhoto(how, to, subject, text, b, link));

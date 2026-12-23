@@ -11,6 +11,8 @@ def ok(n, c):
     print(("ok   " if c else "FAIL ") + n, flush=True)
     if not c: raise SystemExit(1)
 def text(b): return b.js("return document.getElementById('sheet').hidden?'':document.getElementById('body').innerText")
+def dlg(b): return b.js("const d=document.querySelector('dialog[open]');return d?d.innerText:''")
+def pick(b, label): ok("choice " + label, b.js("const x=[...document.querySelectorAll('dialog[open] button')].find(b=>b.textContent.startsWith(arguments[0]));if(x)setTimeout(()=>x.click(),0);return !!x", label)); time.sleep(.4)
 def press(b, label): ok("button " + label, b.js("const x=[...document.querySelectorAll('#body button')].find(b=>b.textContent.startsWith(arguments[0]));if(x)setTimeout(()=>x.click(),0);return !!x", label))
 with ThreadPoolExecutor(2) as ex:
     a, b = ex.map(lambda q: FF(*q), [(2833, 1200, 800), (2834, 450, 850)])
@@ -30,7 +32,8 @@ try:
     link = a.js("return location.hash"); b.go(U + link); b.wait("document.body.dataset.ready==='1'", 40); b.wait("!document.getElementById('sheet').hidden", 15)
     ok("shared link opens the same place", b.js("return document.querySelector('h1').textContent") == a.js("return document.querySelector('h1').textContent"))
     has = lambda b, s, t=20: b.wait("document.getElementById('body').innerText.includes(%r)" % s, t)
-    press(b, "Own this road"); has(a, "Owned by"); ok("other browser sees the owner live", True); has(a, "Good"); has(a, "No current issues"); ok("no issues scores 10, Good", a.js("return document.querySelector('.score b').textContent") == "10")
+    press(b, "Own this road"); time.sleep(.4); ok("a new browser is asked first", "used Streetkeeper before" in dlg(b)); pick(b, "I'm new")
+    b.wait("(document.querySelector('dialog[open]')||{innerText:''}).innerText.includes('private link')", 20); ok("offers the private link once", True); pick(b, "Not now"); has(a, "Owned by"); ok("other browser sees the owner live", True); has(a, "Good"); has(a, "No current issues"); ok("no issues scores 10, Good", a.js("return document.querySelector('.score b').textContent") == "10")
     for _ in range(20):
         c = colour(a) or ""
         if c.startswith("1 "): break
@@ -42,7 +45,7 @@ try:
     has(a, "Photo added", 45); ok("photo uploaded", True)
     m = [h for h in hrefs(a) if h.startswith(("https://wa.me", "sms:", "mailto:"))]
     ok("every message includes the photo link", m and all("Photo%3A%20https%3A%2F%2F" in h and "Pothole" in h for h in m))
-    press(a, "Report issue"); has(b, "Current issues (1)"); ok("issue reaches the owner", "Pothole, Garbage" in text(b)); has(b, "Fair")
+    press(a, "Report issue"); time.sleep(.4); pick(a, "I'm new"); a.wait("(document.querySelector('dialog[open]')||{innerText:''}).innerText.includes('private link')", 20); pick(a, "Not now"); has(b, "Current issues (1)"); ok("issue reaches the owner", "Pothole, Garbage" in text(b)); has(b, "Fair")
     ok("score fell to 5", b.js("return document.querySelector('.score b').textContent") == "5")
     b.js("document.querySelector('.thumb').scrollIntoView({block:'center'})"); b.wait("document.querySelector('.thumb img').naturalWidth>0", 20); ok("photo shows for the owner", True)
     press(a, "Remove"); time.sleep(3); u = b.js("return document.querySelector('.thumb img').src")
@@ -51,7 +54,9 @@ try:
     def yes(x, label):
         press(x, label); time.sleep(.3)
         ok("asks first", x.js("const b=document.querySelector('dialog[open] .main');if(b)setTimeout(()=>b.click(),0);return !!b"))
-    press(b, "Mark fixed"); has(a, "No current issues"); ok("owner marks it fixed, score back to 10", a.js("return document.querySelector('.score b').textContent") == "10")
+    ok("status says reported", "Status: 1 reported, no ticket yet" in text(b))
+    press(b, "Ticket raised?"); time.sleep(.4); b.js("document.querySelector('dialog input').value='GBA-4471'"); pick(b, "Save"); has(a, "Ticket raised: GBA-4471"); ok("ticket number reaches the reporter", "Status: 1 ticket raised" in text(a)); b.shot(SHOTS + "/s_ticket.png")
+    press(b, "Mark as resolved"); has(a, "No current issues"); ok("resolved issue is listed", "Resolved (1)" in text(a)); ok("owner marks it fixed, score back to 10", a.js("return document.querySelector('.score b').textContent") == "10")
     a.go("about:blank"); a.go(U + link); a.wait("document.body.dataset.ready==='1'", 40); has(a, "No current issues"); press(a, "Streetlight"); press(a, "Report issue"); has(b, "Current issues (1)")
     yes(b, "Flag"); has(b, "No current issues"); ok("flagging hides it for the flagger", "Current issues (1)" in text(a))
     yes(a, "Delete"); has(a, "No current issues"); ok("author can delete a report", True)

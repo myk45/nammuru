@@ -34,6 +34,14 @@ t("author or owner can mark fixed, others cannot", () => {
   eq(open([ev(B, T, "own"), pot(A, T, ID), ev(B, T + 5, "fixed", { ref: ID })]).length, 0);
   eq(open([ev(B, T + 9, "own"), pot(A, T, ID), ev(B, T + 5, "fixed", { ref: ID })]).length, 1); });
 t("fixes stay fixed after the owner leaves", () => eq(open([pot(A, T, ID), ev(B, T + 5, "fixed", { ref: ID }), ev(B, T + 9, "release")]).length, 0));
+t("ticket and fix show on the issue", () => { const one = e => { const r = Core.issues(run(e), p => p === "way/1", () => false)[0]; return [r.ticket && r.ticket.no, !!r.fix]; };
+  const tk = (by, at, no) => ev(by, at, "ticket", { d: NS + ":ticket:" + ID, c: { ref: ID, no } });
+  eq(one([pot(A, T, ID)]), [null, false]); eq(one([pot(A, T, ID), tk(A, T + 2, "GBA-12")]), ["GBA-12", false]);
+  eq(one([pot(A, T, ID), tk(C, T + 2, "x")]), [null, false]); eq(one([pot(A, T, ID), tk(A, T + 2, "a"), tk(A, T + 3, "")]), ["", false]);
+  eq(one([ev(B, T, "own"), pot(A, T, ID), tk(B, T + 2, "7"), ev(B, T + 5, "fixed", { ref: ID })]), ["7", true]); });
+t("messages are checked", () => { const m = (o = {}) => Core.parse({ id: ID, pubkey: A, kind: Core.KIND, created_at: T, tags: [["d", NS + ":msg:" + C + ":1"], ["t", NS]], content: JSON.stringify({ type: "msg", to: C, box: "x", ...o }) }, NOW, NS);
+  eq(m().to, C); eq(m({ to: A }), null); eq(m({ to: B }), null); eq(m({ box: 5 }), null);
+  const l = o => Core.letter(JSON.stringify({ place: "way/1", lat: 1, lon: 2, text: "hi", ...o })); eq(l({}).text, "hi"); eq(l({ text: " " }), null); eq(l({ place: "<b>" }), null); eq(l({ lat: "x" }), null); eq(Core.letter("junk"), null); });
 t("score", () => { const S = e => Core.score(open(e), NOW); eq(S([]), { n: 10, label: "Good" });
   eq(S([pot(A, T, ID)]), { n: 7, label: "Fair" }); eq(S([pot(A, T, ID), pot(B, T, ID2)]).n, 7);
   eq(S([pot(A, T, ID, ["Pothole", "Open drain", "Garbage"])]), { n: 2, label: "Bad" });

@@ -12,7 +12,7 @@ This is a prototype, starting with Bengaluru.
 
 | Nobody owns it: orange | Owned: score and current issues | Contact in one tap |
 |---|---|---|
-| ![An unowned road painted orange, with a problem and photo being added](docs/screenshots/report.png) | ![An owned road scoring 5 out of 10 with one open issue](docs/screenshots/owned.png) | ![Call, WhatsApp, SMS and Email buttons for the ward engineer and MLA](docs/screenshots/contact.png) |
+| ![An unowned road painted orange, with a problem and photo being added](docs/screenshots/report.png) | ![An owned road scoring 7 out of 10, with a ticket raised for its one open issue](docs/screenshots/owned.png) | ![Call, WhatsApp, SMS and Email buttons for the ward engineer and MLA](docs/screenshots/contact.png) |
 
 ![The web version with an unowned road selected](docs/screenshots/desktop.png)
 
@@ -23,7 +23,9 @@ This is a prototype, starting with Bengaluru.
 1. Tap a road, park, lake, bus stop, public toilet or market on the OpenStreetMap map.
 2. See who owns it. If nobody does, it turns orange and you can own it. There is no signup.
 3. Pick a problem and add a photo. Report it publicly, then call, WhatsApp, SMS or email the engineer or MLA. The message is written for you.
-4. The owner, or whoever reported an issue, marks it fixed.
+4. Once a complaint is filed with the city, tap **Ticket raised?** on the issue and add its number. Everyone then sees that status.
+5. When it is fixed, the owner, or whoever reported it, taps **Mark as resolved**.
+6. Tap **Message owner** to write to the owner privately. Replies appear in **My places**.
 
 The Android app attaches the photo itself to WhatsApp and email. SMS and the web version send a link to it.
 
@@ -54,7 +56,9 @@ There is no server. Claims and reports are small signed records on public [Nostr
 
 - Everything you claim, report or photograph is public as soon as you add it. You can delete your own reports and photos, but copies may survive elsewhere.
 - Photos are shrunk on your device first, which removes their GPS position and camera details.
-- Clearing browser data or uninstalling the app loses your identity unless you copied your key from **My places**.
+- There is no signup, so an incognito window, a cleared browser or a new phone cannot know you. Copy your **private link** from **My places** and open it there to continue with the same account. Anyone who has the link can act as you. Without it, a lost account cannot be recovered.
+- A new device asks whether you already have an account before it starts one. This prevents accidental second accounts. It cannot stop someone who makes several on purpose.
+- Messages to owners are encrypted (NIP-44), so only the two of you can read them. Others can see that two accounts wrote to each other, and when. There are no phone notifications; messages show when the app is open.
 - The first claim wins. Timestamps are set by the claimant's device, so a modified client could backdate a claim. Stronger claim checks and a server of our own are needed before a wide launch.
 - The app contacts OpenFreeMap (map tiles), Nominatim (search), Overpass (taps outside Bengaluru), the relays and the photo hosts.
 
@@ -77,6 +81,8 @@ Outside Bengaluru the map and ownership already work, using live OpenStreetMap l
 python3 -m http.server 8377                   # then open http://localhost:8377/web/
 python3 tests/run_core.py                     # logic tests, needs Firefox
 python3 tests/e2e.py                          # two browsers sharing a claim
+python3 tests/people.py                       # messages, private link, incognito
+python3 tests/reconnect.py                    # saving after connections die
 cd android && ./gradlew assembleRelease       # needs JDK 17 and the Android SDK
 ```
 

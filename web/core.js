@@ -43,6 +43,7 @@ const Core = (() => {
   }
 
   const clean = (s, n) => String(s == null ? "" : s).replace(/[\u0000-\u0008\u000b-\u001f\u202a-\u202e\u2066-\u2069]/g, "").trim().slice(0, n);
+  const HEX = /^[0-9a-f]{64}$/;
   const PLACE = /^(way|node|relation)\/\d{1,14}$/;
 
   function body(c) {
@@ -63,18 +64,22 @@ const Core = (() => {
       if (ev.kind !== KIND || ev.content.length > 4000) return null;
       if (!ev.tags.some(t => t[0] === "t" && t[1] === ns)) return null;
       const d = (ev.tags.find(t => t[0] === "d") || [])[1] || "", c = JSON.parse(ev.content);
-      if (!PLACE.test(c.place) || !["own", "release", "update", "gone", "fixed", "report", "contact"].includes(c.type)) return null;
+      if (ev.created_at > now + 600 || ev.created_at < LAUNCH) return null;
+      if (c.type === "msg") {        // private: only the two people can read the box
+        if (!HEX.test(c.to) || c.to === ev.pubkey || typeof c.box !== "string" || !d.startsWith(`${ns}:msg:${c.to}:`)) return null;
+        return { id: ev.id, by: ev.pubkey, at: ev.created_at, d, type: "msg", to: c.to, box: c.box };
+      }
+      if (!PLACE.test(c.place) || !["own", "release", "update", "gone", "fixed", "ticket", "report", "contact"].includes(c.type)) return null;
       // One slot per person per place, so a later release replaces the claim.
       if ((c.type === "own" || c.type === "release") && d !== ns + ":own:" + c.place) return null;
       if ((c.type === "update" || c.type === "gone") && !d.startsWith(ns + ":upd:" + c.place + ":")) return null;
-      const ref = /^[0-9a-f]{64}$/.test(c.ref) ? c.ref : "";
-      if ((c.type === "fixed" || c.type === "report") && (!ref || d !== `${ns}:${c.type}:${ref}`)) return null;
+      const ref = HEX.test(c.ref) ? c.ref : "";
+      if (["fixed", "ticket", "report"].includes(c.type) && (!ref || d !== `${ns}:${c.type}:${ref}`)) return null;
       if (c.type === "contact" && (!/^\d{10,12}$/.test(c.contact) || typeof c.ok !== "boolean" || d !== `${ns}:contact:${c.contact}`)) return null;
-      if (ev.created_at > now + 600 || ev.created_at < LAUNCH) return null;
       const lat = Number(c.lat), lon = Number(c.lon);
       if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return null;
       return { id: ev.id, by: ev.pubkey, at: ev.created_at, d, type: c.type, place: c.place, lat, lon,
-        title: clean(c.title, 120), name: clean(c.name, 30) || autoName(ev.pubkey), ...body(c), ref, ...(c.type === "contact" ? { contact: c.contact, ok: c.ok } : {}) };
+        title: clean(c.title, 120), name: clean(c.name, 30) || autoName(ev.pubkey), ...body(c), ref, ...(c.type === "contact" ? { contact: c.contact, ok: c.ok } : {}), ...(c.type === "ticket" ? { no: clean(c.no, 30) } : {}) };
     } catch (e) { return null; }
   }
 
@@ -97,14 +102,24 @@ const Core = (() => {
     return m;
   }
 
-  /* Open reports for a place, newest first. A report closes when its author, or
-     someone who owned the place at that time, marks it fixed. */
-  function openIssues(store, same, hidden) {
+  /* What is inside a decrypted message. It is as untrusted as any other record. */
+  function letter(text) {
+    try {
+      const c = JSON.parse(text), lat = Number(c.lat), lon = Number(c.lon), t = clean(c.text, MAX);
+      if (!t || !PLACE.test(c.place) || !(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return null;
+      return { place: c.place, lat, lon, title: clean(c.title, 120), name: clean(c.name, 30), text: t };
+    } catch (e) { return null; }
+  }
+
+  /* Reports for a place, newest first, each with its ticket and fix if there is one.
+     Only its author, or someone who owned the place at that time, can add those. */
+  function issues(store, same, hidden) {
     const all = [...store.values()].filter(r => same(r.place));
     const may = f => p => p.by === f.by || all.some(r => r.by === f.by && ((r.type === "own" && r.at <= f.at) || (r.type === "release" && r.at >= f.at)));
-    const fixes = all.filter(r => r.type === "fixed");
-    return all.filter(r => r.type === "update" && !hidden(r) && !fixes.some(f => f.ref === r.id && may(f)(r))).sort((a, b) => b.at - a.at);
+    const mark = (type, r) => all.filter(f => f.type === type && f.ref === r.id && may(f)(r)).sort((a, b) => b.at - a.at)[0] || null;
+    return all.filter(r => r.type === "update" && !hidden(r)).map(r => ({ ...r, ticket: mark("ticket", r), fix: mark("fixed", r) })).sort((a, b) => b.at - a.at);
   }
+  const openIssues = (store, same, hidden) => issues(store, same, hidden).filter(r => !r.fix);
   /* 10 is a place with nothing wrong. Each kind of problem counts once however many
      people report it, plus one point if anything has waited over 30 days. */
   function score(open, now) {
@@ -131,5 +146,5 @@ const Core = (() => {
       "Please let me know when this can be attended to. Thank you."].filter((l, i, a) => l || (i && a[i - 1])).join("\n");
   }
 
-  return { APP, KIND, MAX, HOSTS, WEIGHT, photoURL, openIssues, score, verified, geohash, cells, autoName, clean, parse, add, owners, message };
+  return { APP, KIND, MAX, HOSTS, WEIGHT, photoURL, letter, issues, openIssues, score, verified, geohash, cells, autoName, clean, parse, add, owners, message };
 })();
