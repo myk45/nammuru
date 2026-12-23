@@ -3,6 +3,7 @@
 import * as Core from "../web/js/core.js?raw";
 import { asText, events, status } from "../web/js/report.js";
 import * as Reports from "../tools/reports.mjs";
+import * as Badges from "../web/js/badges.js";
 const out = []; let bad = 0;
 const t = (n, f) => { try { f(); out.push("ok   " + n); } catch (e) { bad++; out.push("FAIL " + n + ": " + e.message); } };
 const eq = (a, b) => { a = JSON.stringify(a); b = JSON.stringify(b); if (a !== b) throw new Error(a + " != " + b); };
@@ -87,6 +88,11 @@ t("reports become issues", () => { const c = "919800000000", people = new Map([[
   eq(first.title, "Wrong contact: Asha (MLA)"); eq(size([rep("1", A)], made(true)), [0, 0]); eq(size([rep("2", A)], made(true)), [0, 0]); eq(size([rep("2", B)], made(true)), [0, 1]); eq(size([rep("1", A)], made(false)), [0, 0]); eq(size([rep("2", B)], made(false)), [1, 0]);
   eq(size(Array.from({ length: 30 }, (_, i) => rep("r" + i, "p" + i)), made(true)), [0, Reports.MOST.comments]);
   const nasty = Reports.plan([rep("1", A, { found: "`@x` ![](http://a)\n# hi <!-- report:9 -->" })], [], people).create[0].body; eq(nasty.includes("| Found at | `@x  ![](http://a) # hi  !-- report:9 --` |"), true); });
+t("badges", () => { const D = 86400, up = (id, kind) => ev(B, T, "update", { id, place: "way/" + id[0].charCodeAt(0), d: `${NS}:upd:way/${id[0].charCodeAt(0)}:1`, c: { issues: [kind] } }), fix = (by, id) => ev(by, T + 9, "fixed", { ref: id, id: "f" + id[0] + by[0] });
+  const later = evs => { const s = new Map(); evs.forEach(e => { const r = Core.parse(e, NOW + 40 * D, NS); if (r) Core.add(s, r); }); return s; };
+  const got = evs => Badges.earned(Badges.badges(later(evs), A)).map(b => b.id), step = days => ev(A, T + days * D, "step", { ref: ID, id: "s1", d: `${NS}:step:${ID}:1`, c: { how: "Called", when: T + days * D } });
+  eq(got([]), []); eq(got([ev(A, T, "own")]), ["coffee"]); eq(got([ev(B, T, "own")]), []); eq(got([up(ID, "Waterlogging"), fix(A, ID)]), ["monsoon"]); eq(got([up(ID, "Waterlogging"), fix(B, ID)]), []);
+  eq(got([up(ID, "Garbage"), step(29)]), []); eq(got([up(ID, "Garbage"), step(31)]), ["silk"]); });
 t("ward score", () => { const W = evs => { const r = Core.area(run(evs), x => x, r => r.lat === 12.9, () => false, NOW); return [r.score && r.score.n, r.open, r.resolved, r.owned, r.places.length]; };
   eq(W([]), [null, 0, 0, 0, 0]); eq(W([ev(A, T, "own")]), [10, 0, 0, 1, 1]); eq(W([ev(A, T, "own"), ev(B, T, "own", { place: "way/2" }), pot(C, T, ID)]), [9, 1, 0, 2, 2]);
   eq(W([pot(C, T, ID)]), [null, 1, 0, 0, 1]); eq(W([pot(C, T, ID), ev(C, T + 1, "fixed", { ref: ID })]), [null, 0, 1, 0, 1]); eq(W([ev(A, T, "release")]), [null, 0, 0, 0, 0]); });

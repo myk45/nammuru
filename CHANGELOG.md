@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.0
+
+Experimental: **fun mode**. It is off until you turn it on under **My places**, or open https://myk45.github.io/nammuru/?fun=1. Without it, nothing changes.
+
+- Every place you own gets a character whose mood follows its score.
+- Short celebrations play when you own a place, report an issue, raise a ticket or get something fixed. They never block a tap, and do not play if your phone is set to reduce motion.
+- Four badges: First Filter Coffee, Pothole Slayer, Silk Board Patience and Monsoon Warrior. Only you can see yours.
+
 ## 0.9.0
 
 - Report a wrong contact: tap **Wrong contact?** under any engineer or MLA. No account is needed. The report is encrypted, so nobody else sees the number you suggest.

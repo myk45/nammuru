@@ -1,8 +1,9 @@
-"""Publish a release: python3 tools/release.py [--dry-run]
+"""Publish a release: python3 tools/release.py [--dry-run] [--experimental]
+An experimental one is marked as a pre-release, so "latest" keeps pointing at the last normal APK.
 Set VERSION in web/js/config.js and describe it in CHANGELOG.md first. Stops at the first problem."""
 import glob, os, re, subprocess, sys
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."); os.chdir(ROOT)
-DRY = "--dry-run" in sys.argv
+DRY = "--dry-run" in sys.argv; TRY = "--experimental" in sys.argv
 def out(*cmd): return subprocess.run(cmd, check=True, capture_output=True, text=True).stdout.strip()
 def run(*cmd, **k): print("$", *cmd, flush=True); subprocess.run(cmd, check=True, **k)
 def need(ok, problem):
@@ -28,5 +29,5 @@ text = "**No download needed:** open https://myk45.github.io/nammuru/ on any pho
     f"\n\nTo update the Android app, install `nammuru-{version}.apk` over the old version; your places are kept. Needs Android 8 or newer.\n"
 if DRY: print(text); sys.exit("Dry run: nothing was published.")
 run("git", "push", "-q", "origin", "HEAD:main")
-run("gh", "release", "create", tag, apk, "--target", out("git", "rev-parse", "HEAD"), "--title", "Nammuru " + version, "--notes-file", "-", input=text, text=True)
+run("gh", "release", "create", tag, apk, "--target", out("git", "rev-parse", "HEAD"), "--title", "Nammuru " + version + (" (experimental)" if TRY else ""), *(["--prerelease"] if TRY else []), "--notes-file", "-", input=text, text=True)
 print("The website follows once the tests pass on GitHub: gh run watch")

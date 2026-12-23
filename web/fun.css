@@ -1,0 +1,41 @@
+/* Fun mode only: moods, short scenes and badges. Nothing here takes taps. */
+.mood{width:84px;height:68px;flex:none}
+.owner.taken:has(.mood)>div:not(.score){flex:1;min-width:110px}
+.mood .body{transform-origin:48px 72px;animation:breathe 2.4s ease-in-out infinite}
+.mood .eyes{transform-origin:48px 42px;animation:blink 4s infinite}
+.mood .fly{animation:fly 5s ease-in-out infinite}
+.mood .drop{animation:drop 2.2s ease-in infinite}
+.mood.hurt .body{animation-name:shiver}
+@keyframes breathe{50%{transform:scale(1.03,.96)}}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+@keyframes fly{25%{transform:translate(-18px,8px)}50%{transform:translate(-44px,-2px)}75%{transform:translate(-16px,-4px)}}
+@keyframes drop{0%{opacity:0}20%{opacity:1}100%{opacity:0;transform:translateY(22px)}}
+@keyframes shiver{25%{transform:rotate(-1.5deg)}75%{transform:rotate(1.5deg)}}
+
+.scene{position:fixed;z-index:20;inset:0;margin:auto;width:min(320px,84vw);height:-moz-fit-content;height:fit-content;overflow:hidden;border:3px solid var(--ink);border-radius:16px;background:var(--paper);box-shadow:0 12px 40px #14213d66;text-align:center;pointer-events:none;animation:pop .3s cubic-bezier(.3,1.6,.5,1) both}
+.scene>svg:first-child{display:block;width:100%}.scene b{display:block;padding:10px;font-size:18px}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.auto{animation:drive 1.9s linear both}@keyframes drive{from{transform:translateX(-60px)}to{transform:translateX(390px)}}
+.hop{transform-box:fill-box;transform-origin:center bottom;animation:hop .7s .82s both}@keyframes hop{20%{transform:translateY(7px) rotate(6deg)}50%{transform:translateY(-26px) rotate(-9deg)}80%{transform:translateY(0) rotate(3deg)}}
+.stamp{animation:thump 1.6s both}@keyframes thump{0%{transform:translateY(-150px)}22%,34%{transform:translateY(0)}60%,100%{transform:translateY(-190px)}}
+.ink{opacity:0;animation:show .01s .42s both}@keyframes show{to{opacity:1}}
+.ticket>svg:first-child{animation:jolt .18s .36s}@keyframes jolt{50%{transform:translateY(5px)}}
+.roller{animation:roll 1.9s .1s ease-in-out both}@keyframes roll{from{transform:translateX(-50px)}to{transform:translateX(400px)}}
+.fixed .hole{animation:gone .3s .95s both}@keyframes gone{to{opacity:0}}
+.patch{opacity:0;animation:show .3s .95s both}
+.petal{animation:fall 1.7s 1.4s ease-in both}.petal.p1{animation-delay:1.65s}.petal.p2{animation-delay:1.5s}.petal.p3{animation-delay:1.8s}.petal.p4{animation-delay:1.55s}.petal.p5{animation-delay:1.72s}
+@keyframes fall{to{transform:translateY(205px) translateX(8px)}}
+.rays{transform-origin:160px 88px;animation:spin 6s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.medal{transform-origin:160px 88px;animation:pop .5s .2s cubic-bezier(.3,1.8,.5,1) both}
+.scene .pic{position:absolute;left:0;right:0;top:0;width:56px;margin:min(59px,15.500vw) auto 0;animation:pop .5s .35s cubic-bezier(.3,1.8,.5,1) both}
+
+.kerb{position:fixed;z-index:4;inset:0;width:100vw;height:100vh;pointer-events:none;animation:fade .4s 1.5s both}@keyframes fade{to{opacity:0}}
+.sweep{stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:100 200;stroke-dashoffset:100;animation:sweep 1s ease-in-out both}
+@keyframes sweep{to{stroke-dashoffset:0}}
+.ring{transform-box:fill-box;transform-origin:center;animation:pulse 1.2s ease-out both}@keyframes pulse{from{transform:scale(.2)}}
+
+.badges{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0;padding:0}
+.badges li{display:grid;grid-template-columns:52px 1fr;gap:0 10px;align-items:center;padding:10px;border-radius:12px;background:var(--soft)}
+.badges .pic{grid-row:1/3;width:52px;filter:grayscale(1);opacity:.45}.badges b{font-size:15px;line-height:1.2;align-self:end}.badges .sub{align-self:start;font-size:13px;line-height:1.3}
+.badges .got{background:#fff4d6}.badges .got .pic{filter:none;opacity:1}
+@media (prefers-reduced-motion:reduce){.mood *,.badges *{animation:none!important}}
