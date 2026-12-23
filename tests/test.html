@@ -43,6 +43,12 @@ t("photos only from known hosts", () => { const im = img => open([ev(A, T, "upda
 t("0.1 posts still read", () => { const r = open([ev(A, T, "update", { c: { text: "Pothole, Garbage: near gate" } })])[0]; eq([r.issues, r.text], [["Pothole", "Garbage"], "near gate"]);
   eq(open([ev(A, T, "update", { c: { text: "Note: hello" } })])[0].text, "Note: hello"); });
 t("unknown issues dropped", () => eq(open([pot(A, T, ID, ["<b>", "toString", "Garbage"])])[0].issues, ["Garbage"]));
+t("contact votes", () => { const vote = (by, at, ok, contact = "919800000000", o = {}) => ({ ...ev(by, at, "contact", { d: NS + ":contact:" + contact, c: { contact, ok }, ...o }) });
+  const V = (evs, skip = () => false) => Core.verified(run(evs), "919800000000", skip);
+  eq(V([]), { yes: 0, no: 0, ok: false }); eq(V([vote(A, T, true)]), { yes: 1, no: 0, ok: true });
+  eq(V([vote(A, T, true), vote(B, T, false)]).ok, false); eq(V([vote(A, T, true), vote(A, T + 5, false)]), { yes: 0, no: 1, ok: false });
+  eq(V([vote(A, T, true, "919811111111")]).yes, 0); eq(V([vote(A, T, true)], r => r.by === A).ok, false);
+  eq(run([vote(A, T, "yes"), vote(A, T, true, "junk"), vote(A, T, true, "919800000000", { d: NS + ":contact:1" })]).size, 0); });
 document.getElementById("out").textContent = out.join("\n") + `\n${bad ? bad + " FAILED" : "ALL PASSED"}`;
 document.title = bad ? "FAIL" : "PASS";
 </script>

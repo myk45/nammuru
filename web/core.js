@@ -63,17 +63,18 @@ const Core = (() => {
       if (ev.kind !== KIND || ev.content.length > 4000) return null;
       if (!ev.tags.some(t => t[0] === "t" && t[1] === ns)) return null;
       const d = (ev.tags.find(t => t[0] === "d") || [])[1] || "", c = JSON.parse(ev.content);
-      if (!PLACE.test(c.place) || !["own", "release", "update", "gone", "fixed", "report"].includes(c.type)) return null;
+      if (!PLACE.test(c.place) || !["own", "release", "update", "gone", "fixed", "report", "contact"].includes(c.type)) return null;
       // One slot per person per place, so a later release replaces the claim.
       if ((c.type === "own" || c.type === "release") && d !== ns + ":own:" + c.place) return null;
       if ((c.type === "update" || c.type === "gone") && !d.startsWith(ns + ":upd:" + c.place + ":")) return null;
       const ref = /^[0-9a-f]{64}$/.test(c.ref) ? c.ref : "";
       if ((c.type === "fixed" || c.type === "report") && (!ref || d !== `${ns}:${c.type}:${ref}`)) return null;
+      if (c.type === "contact" && (!/^\d{10,12}$/.test(c.contact) || typeof c.ok !== "boolean" || d !== `${ns}:contact:${c.contact}`)) return null;
       if (ev.created_at > now + 600 || ev.created_at < LAUNCH) return null;
       const lat = Number(c.lat), lon = Number(c.lon);
       if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return null;
       return { id: ev.id, by: ev.pubkey, at: ev.created_at, d, type: c.type, place: c.place, lat, lon,
-        title: clean(c.title, 120), name: clean(c.name, 30) || autoName(ev.pubkey), ...body(c), ref };
+        title: clean(c.title, 120), name: clean(c.name, 30) || autoName(ev.pubkey), ...body(c), ref, ...(c.type === "contact" ? { contact: c.contact, ok: c.ok } : {}) };
     } catch (e) { return null; }
   }
 
@@ -114,6 +115,13 @@ const Core = (() => {
     return { n, label: n >= 8 ? "Good" : n >= 5 ? "Fair" : "Bad" };
   }
 
+  /* Did this phone number reach the right person? One vote each; the majority decides,
+     and a tie or no votes means unverified. */
+  function verified(store, digits, skip) {
+    const v = [...store.values()].filter(r => r.type === "contact" && r.contact === digits && !skip(r)), yes = v.filter(r => r.ok).length;
+    return { yes, no: v.length - yes, ok: yes > v.length - yes };
+  }
+
   function message(o) {
     const where = [o.title, o.ward && "Ward " + o.ward, o.city].filter(Boolean).join(", ");
     return ["Namaskara,", "",
@@ -123,5 +131,5 @@ const Core = (() => {
       "Please let me know when this can be attended to. Thank you."].filter((l, i, a) => l || (i && a[i - 1])).join("\n");
   }
 
-  return { APP, KIND, MAX, HOSTS, WEIGHT, photoURL, openIssues, score, geohash, cells, autoName, clean, parse, add, owners, message };
+  return { APP, KIND, MAX, HOSTS, WEIGHT, photoURL, openIssues, score, verified, geohash, cells, autoName, clean, parse, add, owners, message };
 })();

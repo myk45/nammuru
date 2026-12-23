@@ -2,8 +2,11 @@
 
 Take charge of a road, park, lake or bus stop in your city, and reach the people responsible for it.
 
-- **Web:** https://myk45.github.io/streetkeeper/
-- **Android:** download the APK from [Releases](https://github.com/myk45/streetkeeper/releases/latest) (Android 8 or newer)
+### Open it on your phone: https://myk45.github.io/streetkeeper/
+
+No download and no signup. It works in the browser on Android, iPhone and computers. To keep it as an icon, use your browser's **Add to Home screen**.
+
+Prefer an app? Download the Android APK from [Releases](https://github.com/myk45/streetkeeper/releases/latest) (Android 8 or newer). It can also attach photos directly to WhatsApp and email.
 
 This is a prototype, starting with Bengaluru.
 
@@ -42,6 +45,8 @@ A road is all the connected pieces with the same name inside one ward, so each o
 | Ward boundaries | 369 GBA wards (2025), [bharatlas](https://bharatlas.com/view/wards_bengaluru_gba), CC0 |
 
 GBA does not publish a ward-by-ward engineer list. The app infers it from who runs public works there. Where a ward has no works on record, it shows the nearest engineer in the same assembly constituency or zone, labelled "Nearest ward engineer". If a contact is wrong, please open an issue.
+
+Every contact starts as **Unverified**. Anyone who has tried one can tap that label and say whether it reached the right person. It becomes **Verified** when more people say yes than no. Votes are anonymous, so treat the mark as a hint, not proof.
 
 ## Shared data and privacy
 

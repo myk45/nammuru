@@ -37,9 +37,34 @@
     return new Date(t * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
   }
   const getJSON = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u + " " + r.status); return r.json(); };
+  /* Our own question box: the browser's says "The page at https://... says", which reads like an error.
+     Resolves to the chosen button's value, or null. With `field`, resolves to the typed text. */
+  function ask(title, text, buttons, field) {
+    return new Promise(done => {
+      const input = field && el("input", { class: "field", "aria-label": title, autocomplete: "off", ...field });
+      if (input && field.value) input.value = field.value;
+      if (input && !field.readonly) input.required = true;
+      const form = el("form", {}, el("h2", {}, title), text && el("p", {}, text), input,
+        el("div", { class: "row" }, buttons.map(([label, value, cls]) => {
+          const b = btn(label, cls || "", () => { if (b.type === "submit") return; answer = value; box.close(); });
+          if (input && value) b.type = "submit";      // so the Enter key works too
+          return b;
+        })));
+      const box = el("dialog", { "aria-label": title }, form);
+      let answer = null;
+      form.addEventListener("submit", e => { e.preventDefault(); answer = input.value; box.close(); });
+      box.addEventListener("click", e => { if (e.target === box) box.close(); });
+      box.addEventListener("close", () => { calm = Date.now() + 300; box.remove(); done(answer); });
+      document.body.append(box); box.showModal(); calm = Date.now() + 300;
+    });
+  }
+  // The second tap of a double tap must not hit whatever a box has just covered or uncovered.
+  let calm = 0;
+  document.addEventListener("click", e => { if (e.detail > 0 && Date.now() < calm) { e.stopPropagation(); e.preventDefault(); } }, true);
+  const sure = (title, text, yes) => ask(title, text, [[yes, true, "main"], ["Cancel", null]]);
   async function copy(text, done) {
     try { await navigator.clipboard.writeText(text); toast(done); }
-    catch (e) { prompt("Copy this:", text); }
+    catch (e) { ask("Copy this", "Select the text and copy it.", [["Close", null, "main"]], { readonly: true, value: text }); }
   }
 
   /* ---------- identity: a key pair made on this device, no signup ---------- */
@@ -53,7 +78,7 @@
   const myName = () => localStorage.getItem("sk.name") || Core.autoName(me);
 
   /* ---------- shared claims over public relays ---------- */
-  const pool = new N.SimplePool();
+  let pool = new N.SimplePool();
   const store = new Map();
   let owned = new Map(), subbed = new Set(), pending = null;
   function changed() {
@@ -72,26 +97,51 @@
     need.forEach(c => subbed.add(c));
     pool.subscribeMany(RELAYS, [{ kinds: [Core.KIND], "#t": [NS], "#g": need, limit: 2000 }], { onevent: take });
   }
-  // Mobile browsers and WebViews drop sockets in the background.
+  /* A phone that slept can hold sockets that look open but are dead, and the
+     library would keep using them. So start over with fresh ones. */
+  let born = Date.now(), wait = 3000;
+  function reconnect() {
+    const old = pool;                  // closed later: another save may still be using it
+    setTimeout(() => { try { old.close(RELAYS); } catch (e) { /* already gone */ } }, 15000);
+    pool = new N.SimplePool(); subbed = new Set(); born = Date.now();
+    listen(); listenMine(); listenContacts();
+  }
+  let left = 0;
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && map.loaded()) { subbed = new Set(); listen(); listenMine(); }
+    if (document.visibilityState === "hidden") left = Date.now();
+    else if (left && Date.now() - left > 3000) reconnect();
   });
+  // Connections can also drop while the page is open. Retry, more slowly each time it fails.
+  setInterval(() => {
+    const all = [...pool.listConnectionStatus().values()];
+    if (document.visibilityState === "hidden" || !all.length) return;
+    if (all.filter(Boolean).length > 1) wait = 3000;
+    else if (Date.now() - born > wait) { wait = Math.min(wait * 2, 60000); reconnect(); }
+  }, 2000);
+  addEventListener("online", reconnect);
+  // Votes on contacts belong to a whole city, since one engineer covers many map cells.
+  const contactCities = new Set();
+  function listenContacts() {
+    if (contactCities.size) pool.subscribeMany(RELAYS, [{ kinds: [Core.KIND], "#t": [NS], "#g": [...contactCities].map(c => "contacts-" + c), limit: 5000 }], { onevent: take });
+  }
   function listenMine() {
     pool.subscribeMany(RELAYS, [{ kinds: [Core.KIND], "#t": [NS], authors: [me], limit: 1000 }], { onevent: take });
   }
-  /* x: { text, issues, img } for a post, { ref } for fixed/report, { d } to blank out an own post. */
+  /* x: { text, issues, img } for a post, { ref } for fixed/report, { d } to blank out an own post, { contact, ok } for a vote. */
   async function send(type, p, x = {}) {
     const now = Math.floor(Date.now() / 1000);
-    const d = x.d || (type === "update" ? `${NS}:upd:${p.id}:${Date.now()}` : x.ref ? `${NS}:${type}:${x.ref}` : `${NS}:own:${p.id}`);
+    const d = x.d || (type === "update" ? `${NS}:upd:${p.id}:${Date.now()}` : x.ref ? `${NS}:${type}:${x.ref}` : x.contact ? `${NS}:contact:${x.contact}` : `${NS}:own:${p.id}`);
     const prev = store.get(me + "|" + d);
     const at = Math.max(now, prev ? prev.at + 1 : 0);
-    const tags = [["d", d], ["t", NS], ["g", Core.geohash(p.lat, p.lon, 4)]];
+    const tags = [["d", d], ["t", NS], ["g", x.contact ? "contacts-" + p.city : Core.geohash(p.lat, p.lon, 4)]];
     if (NS !== Core.APP) tags.push(["expiration", String(now + 86400)]);
     const ev = N.finalizeEvent({ kind: Core.KIND, created_at: at, tags,
       content: JSON.stringify({ v: 2, type, place: p.id, title: p.title, name: myName(), text: x.text || "",
-        issues: x.issues, img: x.img || undefined, ref: x.ref, lat: +p.lat.toFixed(5), lon: +p.lon.toFixed(5) }) }, sk);
-    const tries = pool.publish(RELAYS, ev).map(q => Promise.race([q, new Promise((_, no) => setTimeout(() => no(new Error("timeout")), 9000))]));
-    await Promise.any(tries);          // saved once any relay accepts it
+        issues: x.issues, img: x.img || undefined, ref: x.ref, contact: x.contact, ok: x.ok, lat: +p.lat.toFixed(5), lon: +p.lon.toFixed(5) }) }, sk);
+    const put = ms => Promise.any(pool.publish(RELAYS, ev).map(q => Promise.race([q, new Promise((_, no) => setTimeout(() => no(new Error("timeout")), ms))])));
+    const tried = pool;
+    try { await put(4000); }           // saved once any relay accepts it
+    catch (e) { if (pool === tried) reconnect(); await put(9000); }
     take(ev);
   }
 
@@ -342,6 +392,8 @@
     if (innerWidth < 760 && px([p.lon, p.lat]).y > h * 0.27) map.easeTo({ center: [p.lon, p.lat], offset: [0, -h * 0.31], duration: 350 });
   }
   function close() {
+    const box = document.querySelector("dialog[open]");
+    if (box) { box.close(); return true; }
     if ($("sheet").hidden) return false;
     $("sheet").hidden = true; sel = null;
     history.replaceState(null, "", location.pathname + location.search);
@@ -363,6 +415,7 @@
     WhatsApp: "M12 2a10 10 0 0 0-8.600 15L2 22l5.100-1.300A10 10 0 1 0 12 2zm0 18a8 8 0 0 1-4.200-1.200l-.3-.2-3 .8.8-2.900-.2-.3A8 8 0 1 1 12 20zm4.500-6c-.25-.12-1.450-.7-1.700-.8-.2-.1-.4-.12-.55.12l-.75.950c-.15.15-.3.180-.5.060a6.600 6.600 0 0 1-3.300-2.900c-.25-.4.25-.4.700-1.300.1-.15.050-.3 0-.4l-.750-1.800c-.2-.5-.4-.4-.55-.4h-.5a.9.900 0 0 0-.65.300A2.700 2.700 0 0 0 7 9.900c0 1.600 1.200 3.100 1.350 3.300s2.300 3.500 5.600 4.900c2.100.8 2.900.9 3.900.7.600-.1 1.450-.6 1.650-1.200s.2-1.050.150-1.150-.3-.2-.55-.3z",
     SMS: "M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 1-2zm3 6v2h2V9zm4 0v2h2V9zm4 0v2h2V9z",
     Email: "M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm9 8 8-5.500V7l-8 5-8-5v.5z",
+    Check: "M9.500 16.200 5.300 12l-1.500 1.500 5.700 5.700L20.700 8l-1.500-1.500z",
     Camera: "M9 4 7.500 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.500L15 4zm3 4.500a4.500 4.500 0 1 1 0 9 4.500 4.500 0 0 1 0-9z" };
   function icon(n) {
     const S = "http://www.w3.org/2000/svg", v = document.createElementNS(S, "svg"), p = document.createElementNS(S, "path");
@@ -377,6 +430,7 @@
     if (!p) return;
     let off = null, failed = false;
     if (p.city) try { off = await officials(p.city); } catch (e) { failed = true; }
+    if (off && !contactCities.has(p.city)) { contactCities.add(p.city); listenContacts(); }
     if (my !== turn || sel !== p) return;
     const w = off && off.wards[p.ward], o = ownerOf(p), mine = !!o && o.by === me;
     const act = (b, f) => { b.onclick = async () => {
@@ -392,7 +446,7 @@
     } else {
       const s = Core.score(open, Date.now() / 1000);
       own.append(el("div", {}, el("strong", {}, mine ? "You own this" : `Owned by ${o.name}`), el("p", { class: "sub" }, "Since " + ago(o.at)),
-          mine && act(btn("Give up ownership", "quiet"), async () => { if (confirm(`Give up ${p.title}? Someone else can then take it.`)) { await send("release", p); toast("Released."); } })),
+          mine && act(btn("Give up ownership", "quiet"), async () => { if (await sure(`Give up ${p.title}?`, "Someone else can then take it.", "Give it up")) { await send("release", p); toast("Released."); } })),
         el("div", { class: "score " + s.label.toLowerCase(), role: "img", "aria-label": `Condition ${s.n} out of 10, ${s.label}` }, el("b", {}, String(s.n)), el("span", {}, "/10"), el("em", {}, s.label)));
     }
 
@@ -400,11 +454,11 @@
       const author = r.by === me, row = el("div", { class: "links" });
       if (author || mine) row.append(act(btn("Mark fixed", "small"), async () => { await send("fixed", p, { ref: r.id }); toast("Marked as fixed."); }));
       if (author) row.append(act(btn("Delete", "small quiet"), async () => {
-        if (!confirm("Delete this report and its photo?")) return;
+        if (!await sure("Delete this report?", r.img ? "Its photo is deleted too." : "", "Delete report")) return;
         await send("gone", p, { d: r.d }); if (r.img) await erase(r.img, r.id); toast("Deleted.");
       }));
       else row.append(btn("Hide", "small quiet", () => { hide(r); render(); }), act(btn("Flag", "small quiet"), async () => {
-        if (!confirm("Flag this as abusive or private? It will be hidden for you and sent for review.")) return;
+        if (!await sure("Flag this report?", "Use this for abuse or private details. It is hidden for you and sent for review.", "Flag it")) return;
         await send("report", p, { ref: r.id }); hide(r); render(); toast("Flagged for review.");
       }));
       return el("li", {}, r.img && photo(r.img), el("div", {}, el("b", {}, r.issues.join(", ") || "Other"), r.text && el("p", {}, r.text), el("span", { class: "sub" }, `${r.name}, ${ago(r.at)}`), row));
@@ -450,7 +504,18 @@
       });
       live.push([a, f]); return a;
     }
-    const person = (role, c) => el("div", { class: "person" }, el("b", {}, c.name), el("span", { class: "sub" }, role), el("div", { class: "acts" },
+    function badge(c) {
+      const id = c.phone.slice(1), v = Core.verified(store, id, r => blocked.people.has(r.by)), mineV = store.get(`${me}|${NS}:contact:${id}`);
+      const b = act(el("button", { type: "button", class: "badge" + (v.ok ? " yes" : "") }, v.ok && icon("Check"), v.ok ? "Verified" : "Unverified"), async () => {
+        const n = (k, t) => `${k} ${k === 1 ? "person" : "people"} ${t}`;
+        const a = await ask(`Did you reach ${c.name}?`, (v.yes || v.no ? `So far ${n(v.yes, "said yes")}, ${n(v.no, "said no")}.` : "Nobody has confirmed this contact yet.")
+          + (mineV ? ` You said ${mineV.ok ? "yes" : "no"}.` : "") + " Answer only if you tried it.", [["Yes, it works", "yes", "main"], ["No, it is wrong", "no"], ["Cancel", null]]);
+        if (!a) return;
+        await send("contact", p, { contact: id, ok: a === "yes" }); toast("Thanks. Your answer is saved.");
+      });
+      return b;
+    }
+    const person = (role, c) => el("div", { class: "person" }, el("div", { class: "who" }, el("b", {}, c.name), badge(c)), el("span", { class: "sub" }, role), el("div", { class: "acts" },
       contact("Call", () => "tel:" + c.phone, c), contact("WhatsApp", m => `https://wa.me/${c.phone.slice(1)}?text=${m}`, c),
       contact("SMS", m => `sms:${c.phone}?body=${m}`, c), c.email && contact("Email", (m, s) => `mailto:${c.email}?subject=${s}&body=${m}`, c)));
     const people = [];
@@ -529,8 +594,8 @@
       el("h2", {}, "Use the same identity on another device"),
       el("p", { class: "sub" }, "There is no account. Your identity is a secret key kept on this device. Copy it to your other device, and do not share it with anyone."),
       el("div", { class: "row" }, btn("Copy my key", "", () => copy(N.nip19.nsecEncode(sk), "Key copied. Keep it private.")),
-        btn("Enter a key", "", () => {
-          const v = (prompt("Paste your key (starts with nsec1). It replaces the identity on this device.") || "").trim();
+        btn("Enter a key", "", async () => {
+          const v = (await ask("Enter a key", "Paste your key, which starts with nsec1. It replaces the identity on this device.", [["Use this key", true, "main"], ["Cancel", null]], { placeholder: "nsec1…" }) || "").trim();
           if (!v) return;
           try {
             const d = N.nip19.decode(v); if (d.type !== "nsec") throw 0;
@@ -543,6 +608,9 @@
         ext("https://kla.kar.nic.in/assembly/member/16membersaddress_eng.pdf", "Karnataka Legislative Assembly"), ". Map data © OpenStreetMap contributors. ", ext(REPO + "/issues/new?title=Wrong%20contact", "Report a wrong contact"), "."));
     $("sheet").hidden = false; $("sheet").scrollTop = 0;
   };
+
+  // Website only: the Android app already carries its own files.
+  if ("serviceWorker" in navigator && !window.SkAndroid) navigator.serviceWorker.register("sw.js").catch(() => {});
 
   /* ---------- search and location ---------- */
   $("search").onsubmit = async e => {

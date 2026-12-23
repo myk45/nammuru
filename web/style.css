@@ -57,7 +57,10 @@ textarea{min-height:68px;resize:vertical}
 .shot{display:flex;gap:12px;align-items:center;margin-bottom:10px}
 .person{padding:14px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:baseline}
 .person b{font-size:17px;overflow-wrap:anywhere}
-.acts{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.who{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;min-width:0}
+.badge{display:inline-flex;align-items:center;gap:3px;min-height:40px;padding:0 4px;border:0;background:none;color:var(--mute);font-size:13px;text-decoration:underline dotted;text-underline-offset:3px}
+.badge.yes{color:var(--own);font-weight:600;text-decoration:none}.badge svg{width:18px;height:18px}
+.acts{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:6px}
 .act{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:58px;border-radius:12px;background:var(--soft);color:var(--ink);font-size:13px;font-weight:600;text-decoration:none}
 .act svg{width:22px;height:22px}
 .act:active{filter:brightness(.93)}
@@ -66,6 +69,10 @@ textarea{min-height:68px;resize:vertical}
 .list{list-style:none;margin:0;padding:0}
 .list li{padding:10px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
 .list li>button{border:0;background:none;padding:0;text-align:left;font-weight:600;min-height:44px;width:100%}
+dialog{width:min(400px,calc(100vw - 32px));padding:0;border:0;border-radius:14px;color:var(--ink);background:var(--paper)}
+dialog::backdrop{background:#14213d99}
+dialog form{padding:20px}
+dialog h2{margin:0 0 8px;font-size:18px;overflow-wrap:anywhere}
 #toast{position:absolute;z-index:9;left:50%;top:calc(72px + var(--top));transform:translateX(-50%);padding:10px 16px;border-radius:8px;background:var(--ink);color:#fff;width:max-content;max-width:calc(100vw - 24px)}
 #toast.bad{background:var(--bad)}
 .maplibregl-ctrl-attrib{font-size:11px}

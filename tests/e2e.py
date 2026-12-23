@@ -49,14 +49,19 @@ try:
     ok("removing the draft photo keeps the published one", a.cmd("WebDriver:ExecuteAsyncScript", {"script": "const d=arguments[1];fetch(arguments[0],{cache:'no-store'}).then(r=>d(r.status),()=>d(0))", "args": [u], "sandbox": None})["value"] == 200)
     n = b.js("return document.querySelector('.thumb img').src"); a.shot(SHOTS + "/s_sent.png"); b.shot(SHOTS + "/s_phone.png")
     def yes(x, label):
-        press(x, label); time.sleep(.6)
-        try: x.cmd("WebDriver:AcceptAlert")
-        except RuntimeError: pass
+        press(x, label); time.sleep(.3)
+        ok("asks first", x.js("const b=document.querySelector('dialog[open] .main');if(b)setTimeout(()=>b.click(),0);return !!b"))
     press(b, "Mark fixed"); has(a, "No current issues"); ok("owner marks it fixed, score back to 10", a.js("return document.querySelector('.score b').textContent") == "10")
     a.go("about:blank"); a.go(U + link); a.wait("document.body.dataset.ready==='1'", 40); has(a, "No current issues"); press(a, "Streetlight"); press(a, "Report issue"); has(b, "Current issues (1)")
     yes(b, "Flag"); has(b, "No current issues"); ok("flagging hides it for the flagger", "Current issues (1)" in text(a))
     yes(a, "Delete"); has(a, "No current issues"); ok("author can delete a report", True)
     b.go("about:blank"); b.go(U + link); b.wait("document.body.dataset.ready==='1'", 40); has(b, "You own this"); ok("ownership survives a reload", True)
+    n0 = a.js("return document.querySelectorAll('.badge').length"); ok("every contact starts unverified", n0 >= 2 and a.js("return document.querySelectorAll('.badge.yes').length") == 0)
+    press(b, "Unverified"); time.sleep(.3); b.js("[...document.querySelectorAll('dialog[open] button')].find(x=>x.textContent.startsWith('Yes')).click()")
+    has(a, "\nVerified"); ok("a confirmed contact shows a check mark to others", a.js("return document.querySelectorAll('.badge.yes svg').length") == 1)
+    press(b, "Verified"); time.sleep(.3); b.js("[...document.querySelectorAll('dialog[open] button')].find(x=>x.textContent.startsWith('No')).click()")
+    a.wait("!document.querySelector('.badge.yes')", 20); ok("a changed answer replaces the first", True)
+    press(b, "Give up"); time.sleep(.3); b.js("[...document.querySelectorAll('dialog[open] button')].find(x=>x.textContent=='Cancel').click()"); time.sleep(1); ok("cancel keeps the road", "You own this" in text(b))
     yes(b, "Give up"); has(a, "No owner yet"); ok("release reaches the other browser", True)
     # Leave no sample photo behind on the public hosts.
     a.js(W + """w.eval(`(async()=>{const sha='${arguments[0].match(/[0-9a-f]{64}/)[0]}',n=Math.floor(Date.now()/1000),sk=Uint8Array.from(localStorage['sk.key'].match(/../g),b=>parseInt(b,16));
