@@ -6,11 +6,11 @@
 
 Take charge of a road, park, lake or bus stop in your city, and reach the people responsible for it.
 
-### Open it on your phone: https://myk45.github.io/streetkeeper/
+### Open it on your phone: https://myk45.github.io/nammuru/
 
 No download and no signup. It works in the browser on Android, iPhone and computers. To keep it as an icon, use your browser's **Add to Home screen**.
 
-Prefer an app? Download the Android APK from [Releases](https://github.com/myk45/streetkeeper/releases/latest) (Android 8 or newer). It can also attach photos directly to WhatsApp and email.
+Prefer an app? Download the Android APK from [Releases](https://github.com/myk45/nammuru/releases/latest) (Android 8 or newer). It can also attach photos directly to WhatsApp and email.
 
 This is a prototype, starting with Bengaluru.
 
@@ -77,7 +77,7 @@ There is no server. Claims and reports are small signed records on public [Nostr
 
 ### Moderation
 
-Anyone can **Hide** a report on their own device or **Flag** it. Flagged reports are listed at [moderate.html](https://myk45.github.io/streetkeeper/moderate.html). To hide one for everyone, including people using the Android app, add its id to `web/blocklist.json` and push. This hides it in Nammuru but does not delete it from the public hosts.
+Anyone can **Hide** a report on their own device or **Flag** it. Flagged reports are listed at [moderate.html](https://myk45.github.io/nammuru/moderate.html). To hide one for everyone, including people using the Android app, add its id to `web/blocklist.json` and push. This hides it in Nammuru but does not delete it from the public hosts.
 
 ## Add your city
 

@@ -25,7 +25,7 @@ if not os.path.exists(old): run("gh", "release", "download", "v" + last, "-p", "
 need(key(apk) == key(old), "signed with another key, so phones could not update")
 print("Same signing key as", last)
 
-text = "**No download needed:** open https://myk45.github.io/streetkeeper/ on any phone or computer.\n\n" + notes[1].strip() + \
+text = "**No download needed:** open https://myk45.github.io/nammuru/ on any phone or computer.\n\n" + notes[1].strip() + \
     f"\n\nTo update the Android app, install `nammuru-{version}.apk` over the old version; your places are kept. Needs Android 8 or newer.\n"
 if DRY: print(text); sys.exit("Dry run: nothing was published.")
 run("git", "push", "-q", "origin", "main")

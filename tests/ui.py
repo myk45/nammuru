@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from ff import CACHE, FF
 
 LIVE = "--live" in sys.argv          # test the published site and the public relays instead
-if LIVE: WEB = os.environ.get("SITE", "https://myk45.github.io/streetkeeper")   # SITE: try a local copy with the real services
+if LIVE: WEB = os.environ.get("SITE", "https://myk45.github.io/nammuru")   # SITE: try a local copy with the real services
 else:
     import testsite
     ROOT, SERVER, RELAYS = testsite.start(); WEB = ROOT + "/web"

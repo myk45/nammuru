@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.2
+
+- The website is now https://myk45.github.io/nammuru/ and the project is `myk45/nammuru`. Shared links use the new address. If you saved the website to your home screen, add it again.
+
 ## 0.7.1
 
 - Most wards now show their own ward engineer for roads, from [City Officials by Bengawalk](https://bengawalk.com/work/city-officials/). These details come from the wards before 2025, so they start as unverified.
