@@ -20,7 +20,7 @@ This is a prototype, starting with Bengaluru.
 
 **Watch the 30 second demo on Android** (sample data):
 
-<a href="https://github.com/myk45/nammuru/blob/main/docs/nammuru-demo.mp4"><img src="docs/screenshots/video.png" width="260" alt="Play the 30 second Nammuru demo"></a>
+<a href="https://myk45.github.io/nammuru/demo/"><img src="docs/screenshots/video.png" width="260" alt="Play the 30 second Nammuru demo"></a>
 
 ![The web version with an unowned road selected](docs/screenshots/desktop.png)
 

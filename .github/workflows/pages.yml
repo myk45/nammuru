@@ -29,6 +29,8 @@ jobs:
     environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # The demo video is only for the website, so it is kept out of web/, which the Android app bundles.
+      - run: mkdir web/demo && cp docs/demo.html web/demo/index.html && cp docs/nammuru-demo.mp4 web/demo/ && cp docs/screenshots/video.png web/demo/poster.png
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         # A name per attempt: rerunning a failed publish must not leave two uploads with the same name.
         with: { path: web, name: "github-pages-${{ github.run_attempt }}" }

@@ -14,7 +14,7 @@ self.addEventListener("activate", e => e.waitUntil(caches.keys()
 
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url), scope = self.registration.scope;
-  if (e.request.method !== "GET" || !u.href.startsWith(scope)) return;
+  if (e.request.method !== "GET" || !u.href.startsWith(scope) || u.href.startsWith(scope + "demo/")) return;   // the demo video is too big to keep
   // A page address can carry a private link after the #, so pages are never stored under their own address.
   const page = e.request.mode === "navigate", home = u.pathname === new URL(scope).pathname || u.pathname.endsWith("/index.html");
   const key = page && home ? scope : u.origin + u.pathname;
