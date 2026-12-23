@@ -30,6 +30,8 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
-        with: { path: web }
+        # A name per attempt: rerunning a failed publish must not leave two uploads with the same name.
+        with: { path: web, name: "github-pages-${{ github.run_attempt }}" }
       - id: d
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+        with: { artifact_name: "github-pages-${{ github.run_attempt }}" }
