@@ -1,0 +1,29 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Streetkeeper core tests</title><pre id="out"></pre>
+<script src="../web/core.js"></script>
+<script>
+const out = []; let bad = 0;
+const t = (n, f) => { try { f(); out.push("ok   " + n); } catch (e) { bad++; out.push("FAIL " + n + ": " + e.message); } };
+const eq = (a, b) => { a = JSON.stringify(a); b = JSON.stringify(b); if (a !== b) throw new Error(a + " != " + b); };
+const NOW = 1800000000, A = "a".repeat(64), B = "b".repeat(64), NS = "streetkeeper";
+const ev = (by, at, type, o = {}) => ({ id: o.id || by[0] + at, kind: 30078, pubkey: by, created_at: at,
+  tags: [["d", o.d || NS + (type === "update" ? ":upd:" : ":own:") + (o.place || "way/1") + (type === "update" ? ":" + at : "")], ["t", o.ns || NS]],
+  content: JSON.stringify({ type, place: o.place || "way/1", lat: 12.9, lon: 77.5, title: "X", ...o.c }) });
+const run = evs => { const s = new Map(); evs.forEach(e => { const r = Core.parse(e, NOW, NS); if (r) Core.add(s, r); }); return s; };
+const who = evs => (Core.owners(run(evs)).get("way/1") || {}).by;
+const T = NOW - 1000;
+t("geohash", () => { eq(Core.geohash(57.64911, 10.40744, 11), "u4pruydqqvj"); eq(Core.geohash(12.9716, 77.5946, 4), "tdr1"); });
+t("cells cover corners and centre", () => { const c = Core.cells(77.46, 12.83, 77.78, 13.14); for (const [y, x] of [[12.83, 77.46], [13.14, 77.78], [12.97, 77.59]]) if (!c.includes(Core.geohash(y, x, 4))) throw new Error("missing"); if (c.length > 9) throw new Error(c.length); });
+t("first claim wins in any arrival order", () => { const x = ev(A, T, "own"), y = ev(B, T + 5, "own"); eq(who([x, y]), A); eq(who([y, x]), A); });
+t("same-second tie is stable", () => { const x = ev(A, T, "own"), y = ev(B, T, "own"); eq(who([x, y]), who([y, x])); });
+t("release passes to the next claimant", () => eq(who([ev(A, T, "own"), ev(B, T + 5, "own"), ev(A, T + 9, "release")]), B));
+t("release then a late old claim stays released", () => eq(who([ev(A, T + 9, "release"), ev(A, T, "own")]), undefined));
+t("nobody can release someone else's place", () => eq(who([ev(A, T, "own"), ev(B, T + 9, "release")]), A));
+t("bad events are dropped", () => eq(run([ev(A, NOW + 9999, "own"), ev(A, 5, "own"), ev(A, T, "own", { ns: "other" }), ev(A, T, "own", { place: "<img>" }),
+  ev(A, T, "own", { d: "junk" }), ev(A, T, "own", { c: { lat: 999 } }), { ...ev(A, T, "own"), content: "{" }, { ...ev(A, T, "own"), content: "null" }]).size, 0));
+t("updates accumulate, text is capped and stripped", () => { const s = run([ev(A, T, "update", { c: { text: "a\u202eb" + "x".repeat(900) } }), ev(A, T + 1, "update")]); eq(s.size, 2); const u = [...s.values()][0]; eq(u.text.length, 500); eq(u.text.slice(0, 2), "ab"); });
+t("auto names are stable", () => { eq(Core.autoName(A), Core.autoName(A)); if (!/^[A-Z][a-z]+[A-Z][a-z]+\d{3}$/.test(Core.autoName(B))) throw new Error(Core.autoName(B)); });
+t("message", () => { const m = Core.message({ title: "5th Main", ward: "3 Foo", city: "Bengaluru East", mine: true, issues: ["Pothole"], text: "", lat: 12.9, lon: 77.5 });
+  if (!m.includes("caretaker of 5th Main, Ward 3 Foo, Bengaluru East.") || !m.includes("Problem: Pothole.") || !m.includes("q=12.90000,77.50000") || /\n\n\n/.test(m)) throw new Error(m); });
+document.getElementById("out").textContent = out.join("\n") + `\n${bad ? bad + " FAILED" : "ALL PASSED"}`;
+document.title = bad ? "FAIL" : "PASS";
+</script>

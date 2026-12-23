@@ -1,0 +1,8 @@
+<resources>
+    <color name="ink">#14213d</color>
+    <style name="App" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@color/ink</item>
+        <item name="android:navigationBarColor">@color/ink</item>
+        <item name="android:colorAccent">@color/ink</item>
+    </style>
+</resources>

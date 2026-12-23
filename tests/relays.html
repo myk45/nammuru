@@ -1,0 +1,9 @@
+<!DOCTYPE html><title>wait</title><script src="../web/vendor/nostr.bundle.js"></script><script src="../web/core.js"></script><script>
+/* Do the public relays store, replace and serve our records? Uses a throwaway namespace and 1-hour expiry. */
+(async()=>{const N=NostrTools,R=["wss://relay.damus.io","wss://nos.lol","wss://relay.primal.net","wss://offchain.pub","wss://nostr.mom","wss://relay.nostr.net"];
+const ns="streetkeeper-probe"+Date.now(),sk=N.generateSecretKey(),now=Math.floor(Date.now()/1000);
+const mk=(type,at)=>N.finalizeEvent({kind:30078,created_at:at,tags:[["d",ns+":own:way/1"],["t",ns],["g","tdr1"],["expiration",String(now+3600)]],content:JSON.stringify({type,place:"way/1",lat:12.9,lon:77.5})},sk);
+const out=[];await Promise.all(R.map(async u=>{const p=new N.SimplePool();const to=x=>Promise.race([x,new Promise((_,n)=>setTimeout(()=>n("timeout"),9000))]);
+try{const t=Date.now();await to(p.publish([u],mk("own",now-5))[0]);const ms=Date.now()-t;await to(p.publish([u],mk("release",now))[0]);await new Promise(r=>setTimeout(r,800));
+const g=await to(p.querySync([u],{kinds:[30078],"#t":[ns],"#g":["tdr1"],limit:2000}));out.push(u+" ok "+ms+"ms got "+g.length+" "+g.map(e=>JSON.parse(e.content).type))}catch(e){out.push(u+" FAIL "+(e.message||e))}}));
+window.out=out;document.title="done"})()</script>

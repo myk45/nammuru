@@ -1,0 +1,2 @@
+- `maplibre-gl` 4.7.1, BSD-3-Clause, https://github.com/maplibre/maplibre-gl-js
+- `nostr-tools` 2.10.4, Unlicense, https://github.com/nbd-wtf/nostr-tools

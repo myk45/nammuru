@@ -1,0 +1,471 @@
+"use strict";
+(() => {
+  const N = window.NostrTools, $ = id => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  // ?ns=... gives tests their own space so they never touch real claims.
+  const NS = /^[a-z0-9-]{1,30}$/.test(params.get("ns") || "") ? Core.APP + "-" + params.get("ns") : Core.APP;
+  const WEB = "https://myk45.github.io/streetkeeper/";
+  const REPO = "https://github.com/myk45/streetkeeper";
+  const RELAYS = ["wss://relay.damus.io", "wss://nos.lol", "wss://relay.primal.net", "wss://nostr.mom"];
+  const OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
+
+  /* ---------- helpers ---------- */
+  // All text goes through textContent, so relay and OSM data can never become markup.
+  function el(tag, props, ...kids) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(props || {})) {
+      if (k === "on") for (const [e, f] of Object.entries(v)) n.addEventListener(e, f);
+      else if (k === "class") n.className = v;
+      else if (v === true) n.setAttribute(k, "");
+      else if (v !== false && v != null) n.setAttribute(k, v);
+    }
+    n.append(...kids.flat().filter(k => k != null && k !== false));
+    return n;
+  }
+  const btn = (label, cls, click) => el("button", { type: "button", class: "btn " + cls, on: { click } }, label);
+  let toastT;
+  function toast(msg, bad) {
+    const t = $("toast");
+    t.textContent = msg; t.className = bad ? "bad" : ""; t.hidden = false;
+    clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 4500);
+  }
+  function ago(t) {
+    const s = Math.max(0, Date.now() / 1000 - t);
+    if (s < 90) return "just now";
+    if (s < 5400) return Math.round(s / 60) + " min ago";
+    if (s < 129600) return Math.round(s / 3600) + " h ago";
+    return new Date(t * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  }
+  const getJSON = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u + " " + r.status); return r.json(); };
+  async function copy(text, done) {
+    try { await navigator.clipboard.writeText(text); toast(done); }
+    catch (e) { prompt("Copy this:", text); }
+  }
+
+  /* ---------- identity: a key pair made on this device, no signup ---------- */
+  const unhex = h => Uint8Array.from(h.match(/../g), b => parseInt(b, 16));
+  const hex = b => Array.from(b, x => x.toString(16).padStart(2, "0")).join("");
+  let sk;
+  const saved = localStorage.getItem("sk.key");
+  if (/^[0-9a-f]{64}$/.test(saved || "")) sk = unhex(saved);
+  else { sk = N.generateSecretKey(); localStorage.setItem("sk.key", hex(sk)); }
+  let me = N.getPublicKey(sk);
+  const myName = () => localStorage.getItem("sk.name") || Core.autoName(me);
+
+  /* ---------- shared claims over public relays ---------- */
+  const pool = new N.SimplePool();
+  const store = new Map();
+  let owned = new Map(), subbed = new Set(), pending = null;
+  function changed() {
+    if (pending) return;
+    pending = setTimeout(() => { pending = null; owned = Core.owners(store); paint(); if (sel) renderSoft(); }, 80);
+  }
+  function take(ev) {
+    const r = Core.parse(ev, Date.now() / 1000, NS);
+    if (r && Core.add(store, r)) changed();
+  }
+  function listen() {
+    const b = map.getBounds();
+    if (map.getZoom() < 8) return;
+    const need = Core.cells(b.getWest(), b.getSouth(), b.getEast(), b.getNorth()).filter(c => !subbed.has(c));
+    if (!need.length || need.length > 60) return;
+    need.forEach(c => subbed.add(c));
+    pool.subscribeMany(RELAYS, [{ kinds: [Core.KIND], "#t": [NS], "#g": need, limit: 2000 }], { onevent: take });
+  }
+  // Mobile browsers and WebViews drop sockets in the background.
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && map.loaded()) { subbed = new Set(); listen(); listenMine(); }
+  });
+  function listenMine() {
+    pool.subscribeMany(RELAYS, [{ kinds: [Core.KIND], "#t": [NS], authors: [me], limit: 1000 }], { onevent: take });
+  }
+  async function send(type, p, text) {
+    const slot = NS + ":own:" + p.id;
+    const prev = store.get(me + "|" + slot);
+    const now = Math.floor(Date.now() / 1000);
+    const at = type === "update" ? now : Math.max(now, prev ? prev.at + 1 : 0);
+    const d = type === "update" ? NS + ":upd:" + p.id + ":" + Date.now() : slot;
+    const tags = [["d", d], ["t", NS], ["g", Core.geohash(p.lat, p.lon, 4)]];
+    if (NS !== Core.APP) tags.push(["expiration", String(now + 86400)]);
+    const ev = N.finalizeEvent({ kind: Core.KIND, created_at: at, tags,
+      content: JSON.stringify({ v: 1, type, place: p.id, title: p.title, name: myName(), text: text || "",
+        lat: +p.lat.toFixed(5), lon: +p.lon.toFixed(5) }) }, sk);
+    const tries = pool.publish(RELAYS, ev).map(x => Promise.race([x, new Promise((_, no) => setTimeout(() => no(new Error("timeout")), 9000))]));
+    await Promise.any(tries);          // saved once any relay accepts it
+    take(ev);
+  }
+
+  /* ---------- map ---------- */
+  const start = (() => {
+    const m = /^#(way|node|relation)\/(\d+)@(-?[\d.]+),(-?[\d.]+)$/.exec(location.hash);
+    if (m) return { place: m[1] + "/" + m[2], center: [+m[4], +m[3]], zoom: 17 };
+    try { const v = JSON.parse(localStorage.getItem("sk.view")); if (v && v.zoom > 3) return v; } catch (e) { /* first visit */ }
+    return { center: [77.5946, 12.9716], zoom: 14.5 };
+  })();
+  const map = new maplibregl.Map({ container: "map", style: "https://tiles.openfreemap.org/styles/positron",
+    center: start.center, zoom: start.zoom, maxZoom: 19, dragRotate: false, pitchWithRotate: false, attributionControl: { compact: true } });
+  map.touchZoomRotate.disableRotation();
+  window.__sk = { map, store, get sel() { return sel; }, get owned() { return owned; } };
+
+  let cities = [], sel = null;
+  const packs = {};                 // city id -> officials
+  const tiles = new Map();          // "city/x_y" -> promise
+  const places = new Map();         // place id -> place
+  const alias = new Map();          // any member way id -> place id
+  const MIN = 14;
+
+  function place(o, city) {
+    let p = places.get(o.i);
+    if (p) return p;
+    const lines = o.g.map(a => { const l = []; for (let i = 0; i < a.length; i += 2) l.push([a[i] / 1e5, a[i + 1] / 1e5]); return l; });
+    const main = lines.reduce((a, b) => b.length > a.length ? b : a);
+    let [lon, lat] = main[main.length >> 1];
+    if (o.k !== "road") {
+      const xs = main.map(c => c[0]), ys = main.map(c => c[1]);
+      lon = (Math.min(...xs) + Math.max(...xs)) / 2; lat = (Math.min(...ys) + Math.max(...ys)) / 2;
+    }
+    const type = o.k === "road" ? "line" : main.length > 3 ? "area" : "point";
+    p = { id: o.i, kind: o.k, name: o.n || "", sub: o.s || "", ward: o.w, city, works: o.wk || [], lines, lat, lon, type,
+      title: o.n || (o.k === "road" ? "Unnamed road" : "Unnamed " + o.k) };
+    places.set(p.id, p); alias.set(p.id, p.id);
+    (o.m || []).forEach(w => alias.set("way/" + w, p.id));
+    return p;
+  }
+  function feature(p) {
+    const g = p.type === "line" ? { type: "MultiLineString", coordinates: p.lines }
+      : p.type === "area" ? { type: "MultiPolygon", coordinates: p.lines.map(l => [l]) }
+      : { type: "Point", coordinates: [p.lon, p.lat] };
+    const o = ownerOf(p);
+    return { type: "Feature", geometry: g, properties: { id: p.id, own: !o ? 0 : o.by === me ? 2 : 1, kind: p.kind } };
+  }
+  // The OSM way a claim was made on may since have been merged into a longer road.
+  let byPlace = new Map();
+  function reindex() {
+    byPlace = new Map();
+    for (const [id, r] of owned) {
+      const k = alias.get(id) || id, o = byPlace.get(k);
+      if (!o || r.at < o.at) byPlace.set(k, r);
+    }
+  }
+  const ownerOf = p => byPlace.get(p.id);
+  function cellsInView(city) {
+    const b = map.getBounds(), c = city.cell, out = [], have = city.set || (city.set = new Set(city.tiles));
+    for (let x = Math.floor(b.getWest() / c); x <= Math.floor(b.getEast() / c); x++)
+      for (let y = Math.floor(b.getSouth() / c); y <= Math.floor(b.getNorth() / c); y++) if (have.has(x + "_" + y)) out.push(x + "_" + y);
+    return out;
+  }
+  function loadTile(city, k) {
+    const key = city.id + "/" + k;
+    if (!tiles.has(key)) tiles.set(key, getJSON(`data/${city.id}/t/${k}.json`).then(a => a.map(o => place(o, city.id).id))
+      .catch(e => { tiles.delete(key); throw e; }));
+    return tiles.get(key);
+  }
+  function officials(id) {
+    return packs[id] || (packs[id] = getJSON(`data/${id}/officials.json`).catch(e => { delete packs[id]; throw e; }));
+  }
+  let shown = new Set();
+  async function refresh() {
+    listen();
+    if (map.getZoom() < MIN) { shown = new Set(); paint(); return; }
+    const jobs = cities.flatMap(c => cellsInView(c).map(k => loadTile(c, k)));
+    const res = await Promise.allSettled(jobs);
+    if (res.some(r => r.status === "rejected")) toast("Some roads could not load. Check your connection.", true);
+    shown = new Set(res.flatMap(r => r.value || []));
+    paint();
+  }
+  function paint() {
+    if (!map.getSource("places")) return;
+    reindex();
+    const f = [...shown].map(id => feature(places.get(id)));
+    if (sel && !shown.has(sel.id)) f.push(feature(sel));
+    map.getSource("places").setData({ type: "FeatureCollection", features: f });
+    map.getSource("dots").setData({ type: "FeatureCollection", features: [...byPlace.values()].map(r => ({ type: "Feature",
+      geometry: { type: "Point", coordinates: [r.lon, r.lat] }, properties: { id: r.place, own: r.by === me ? 2 : 1 } })) });
+    map.getSource("sel").setData({ type: "FeatureCollection", features: sel ? [feature(sel)] : [] });
+    const z = map.getZoom();
+    $("hint").textContent = sel ? "" : z < MIN ? "Zoom in to pick a road or park" : inCity() ? "Tap a road, park, lake or bus stop" : "Tap a road or park. No officials listed here yet.";
+  }
+  const inCity = (lon = map.getCenter().lng, lat = map.getCenter().lat) =>
+    cities.find(c => lon >= c.bbox[0] && lon <= c.bbox[2] && lat >= c.bbox[1] && lat <= c.bbox[3]);
+
+  map.on("load", async () => {
+    const empty = { type: "FeatureCollection", features: [] };
+    for (const s of ["places", "dots", "sel"]) map.addSource(s, { type: "geojson", data: empty });
+    const col = ["match", ["get", "own"], 2, "#ffc914", 1, "#0b7a4b", "#7d8aa3"];
+    const w = (a, b, c) => ["interpolate", ["linear"], ["zoom"], 14, a, 16, b, 19, c];
+    const line = ["==", ["geometry-type"], "LineString"], poly = ["==", ["geometry-type"], "Polygon"], pt = ["==", ["geometry-type"], "Point"];
+    const round = { "line-cap": "round", "line-join": "round" };
+    map.addLayer({ id: "area", type: "fill", source: "places", filter: poly, paint: { "fill-color": ["match", ["get", "own"], 2, "#ffc914", 1, "#0b7a4b", ["match", ["get", "kind"], "lake", "#6fb1d6", "#8cc59a"]], "fill-opacity": 0.4 } });
+    map.addLayer({ id: "road", type: "line", source: "places", filter: ["all", line, ["==", ["get", "own"], 0]], layout: round, paint: { "line-color": "#7d8aa3", "line-opacity": 0.5, "line-width": w(1.2, 3, 8) } });
+    map.addLayer({ id: "road-case", type: "line", source: "places", filter: ["all", line, [">", ["get", "own"], 0]], layout: round, paint: { "line-color": ["match", ["get", "own"], 2, "#14213d", "#0b7a4b"], "line-width": w(4, 7, 13) } });
+    map.addLayer({ id: "road-mine", type: "line", source: "places", filter: ["all", line, ["==", ["get", "own"], 2]], paint: { "line-color": "#ffc914", "line-width": w(3, 5, 10), "line-dasharray": [2, 2] } });
+    map.addLayer({ id: "sel-case", type: "line", source: "sel", filter: ["any", line, poly], layout: round, paint: { "line-color": "#2f6fed", "line-opacity": 0.45, "line-width": w(10, 15, 24) } });
+    map.addLayer({ id: "point", type: "circle", source: "places", minzoom: 15, filter: pt, paint: { "circle-radius": w(3, 5, 9), "circle-color": col, "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } });
+    map.addLayer({ id: "sel-pt", type: "circle", source: "sel", filter: pt, paint: { "circle-radius": 14, "circle-color": "#2f6fed", "circle-opacity": 0.4 } });
+    map.addLayer({ id: "dots", type: "circle", source: "dots", maxzoom: MIN, paint: { "circle-radius": 6, "circle-color": col, "circle-stroke-color": "#14213d", "circle-stroke-width": 1.5 } });
+    try { cities = await getJSON("data/cities.json"); } catch (e) { toast("Could not load city data. Check your connection.", true); }
+    map.on("moveend", () => {
+      const c = map.getCenter();
+      localStorage.setItem("sk.view", JSON.stringify({ center: [c.lng, c.lat], zoom: map.getZoom() }));
+      refresh();
+    });
+    listenMine();
+    await refresh();
+    if (start.place) {
+      const p = places.get(alias.get(start.place)) || await fromOSM({ lng: start.center[0], lat: start.center[1] }, start.place);
+      if (p) select(p); else toast("That place could not be found.", true);
+    }
+    document.body.dataset.ready = "1";
+  });
+
+  /* ---------- picking ---------- */
+  const px = c => map.project(c);
+  function distLine(p, q) {
+    let best = 1e9;
+    for (const l of p.lines) for (let i = 0; i < l.length; i++) {
+      const a = px(l[i]), b = px(l[Math.min(i + 1, l.length - 1)]), dx = b.x - a.x, dy = b.y - a.y, L = dx * dx + dy * dy;
+      const t = L ? Math.max(0, Math.min(1, ((q.x - a.x) * dx + (q.y - a.y) * dy) / L)) : 0;
+      best = Math.min(best, Math.hypot(q.x - a.x - t * dx, q.y - a.y - t * dy));
+    }
+    return best;
+  }
+  function pick(q) {
+    const R = 16, ids = new Set(map.queryRenderedFeatures([[q.x - R, q.y - R], [q.x + R, q.y + R]], { layers: ["area", "road", "road-case", "point"] }).map(f => f.properties.id));
+    const near = [...ids].map(id => places.get(id)).filter(Boolean).map(p => ({ p, d: distLine(p, q) }));
+    const best = t => near.filter(n => n.p.type === t && n.d <= R).sort((a, b) => a.d - b.d)[0];
+    const pt = best("point"), ln = best("line");
+    if (pt && (!ln || pt.d <= 12)) return pt.p;
+    if (ln) return ln.p;
+    const under = new Set(map.queryRenderedFeatures([q.x, q.y], { layers: ["area"] }).map(f => f.properties.id));
+    // Smallest area wins: a playground inside a park stays tappable.
+    const size = p => { const l = p.lines[0], x = l.map(c => c[0]), y = l.map(c => c[1]); return (Math.max(...x) - Math.min(...x)) * (Math.max(...y) - Math.min(...y)); };
+    return near.filter(n => under.has(n.p.id)).map(n => n.p).sort((a, b) => size(a) - size(b))[0];
+  }
+  map.on("click", async e => {
+    $("results").hidden = true;
+    if (map.getZoom() < MIN) {
+      const d = map.queryRenderedFeatures([[e.point.x - 12, e.point.y - 12], [e.point.x + 12, e.point.y + 12]], { layers: ["dots"] })[0];
+      map.easeTo({ center: d ? d.geometry.coordinates : e.lngLat, zoom: 16 });
+      return;
+    }
+    let p = pick(e.point);
+    if (!p && !shown.size) {        // no city pack here: ask OpenStreetMap directly
+      $("hint").textContent = "Looking up OpenStreetMap…";
+      try { p = await fromOSM(e.lngLat); } catch (err) { toast("OpenStreetMap lookup failed. Try again in a moment.", true); }
+    }
+    if (p) select(p); else { close(); paint(); }
+  });
+
+  /* Anywhere outside a city pack: one live Overpass lookup per tap. */
+  async function fromOSM(at, id) {
+    const a = `(around:25,${at.lat},${at.lng})`;
+    const q = id ? `[out:json][timeout:20];${id.split("/")[0]}(${id.split("/")[1]});out geom;`
+      : `[out:json][timeout:20];(way${a}[highway][highway!~"^(service|footway|path|cycleway|track|steps|corridor|construction|proposed)$"];way${a}[leisure~"^(park|playground)$"];way${a}[natural=water][name];node${a}[highway=bus_stop];);out geom;is_in(${at.lat},${at.lng})->.a;way(pivot.a)[leisure~"^(park|playground)$"];out geom;`;
+    let d, err;
+    for (const u of OVERPASS) {
+      try { const r = await fetch(u, { method: "POST", body: new URLSearchParams({ data: q }) }); if (!r.ok) throw new Error(r.status); d = await r.json(); break; } catch (e) { err = e; }
+    }
+    if (!d) throw err;
+    const found = d.elements.filter(e => e.tags && (e.geometry || e.type === "node")).map(e => {
+      const t = e.tags, g = (e.geometry || [e]).flatMap(c => [Math.round(c.lon * 1e5), Math.round(c.lat * 1e5)]);
+      const k = t.leisure || (t.natural === "water" ? "lake" : t.highway === "bus_stop" ? "bus stop" : "road");
+      return place({ i: e.type + "/" + e.id, k, n: t["name:en"] || t.name, s: k === "road" ? t.highway : "", w: -1, g: [g] }, null);
+    });
+    const q0 = px(at);
+    return found.sort((x, y) => distLine(x, q0) - distLine(y, q0))[0];
+  }
+
+  /* ---------- place sheet ---------- */
+  const ISSUES = { road: ["Pothole", "Garbage", "Streetlight", "Broken footpath", "Waterlogging", "Open drain", "Fallen tree"],
+    lake: ["Garbage", "Sewage", "Encroachment", "Broken fence", "Lighting"],
+    "bus stop": ["No shelter", "Broken seat", "Garbage", "Lighting", "No signboard"],
+    other: ["Garbage", "Lighting", "Broken equipment", "Plants dying", "Locked gate", "Toilet"] };
+  let draft = { issues: new Set(), text: "" }, stale = false;
+
+  function select(p) {
+    sel = p; draft = { issues: new Set(), text: "" };
+    history.replaceState(null, "", location.search + `#${p.id}@${p.lat.toFixed(5)},${p.lon.toFixed(5)}`);
+    paint(); render(); $("sheet").scrollTop = 0;
+    // On phones the sheet covers the lower map, so lift the place into the visible strip.
+    const h = innerHeight;
+    if (innerWidth < 760 && px([p.lon, p.lat]).y > h * 0.27) map.easeTo({ center: [p.lon, p.lat], offset: [0, -h * 0.31], duration: 350 });
+  }
+  function close() {
+    if ($("sheet").hidden) return false;
+    $("sheet").hidden = true; sel = null;
+    history.replaceState(null, "", location.pathname + location.search);
+    paint();
+    return true;
+  }
+  $("close").onclick = close;
+  window.skBack = close;              // Android back button
+  // New relay data must not wipe what someone is typing.
+  function renderSoft() {
+    const a = document.activeElement;
+    if (a && $("sheet").contains(a) && /TEXTAREA|INPUT/.test(a.tagName)) { stale = true; return; }
+    const y = $("sheet").scrollTop; render().then(() => { $("sheet").scrollTop = y; });
+  }
+  $("body").addEventListener("focusout", () => setTimeout(() => { if (stale && sel) { stale = false; renderSoft(); } }, 200));
+
+  let turn = 0;
+  async function render() {
+    const p = sel, my = ++turn;
+    if (!p) return;
+    let off = null, failed = false;
+    if (p.city) try { off = await officials(p.city); } catch (e) { failed = true; }
+    if (my !== turn || sel !== p) return;
+    const w = off && off.wards[p.ward], o = ownerOf(p), mine = !!o && o.by === me;
+    const type = p.kind === "road" ? (p.sub ? p.sub.replace("_", " ") + " road" : "road") : p.kind;
+    const cap = s => s[0].toUpperCase() + s.slice(1);
+    const act = (b, f) => async () => {
+      b.disabled = true;
+      try { await f(); } catch (e) { toast("Could not save. Check your connection and try again.", true); }
+      b.disabled = false;
+    };
+    const own = el("div", { class: "owner" + (o ? " taken" : "") });
+    if (!o) {
+      const b = btn(`Own this ${p.kind}`, "main", null);
+      b.onclick = act(b, async () => { await send("own", p); toast(`${p.title} is yours to look after.`); });
+      own.append(el("strong", {}, "No owner yet"), el("p", {}, `Take charge: keep an eye on it, post updates, and push officials to fix it.`), b);
+    } else {
+      own.append(el("strong", {}, mine ? "You own this" : `Owned by ${o.name}`), el("p", { class: "sub" }, "Since " + ago(o.at)));
+      if (mine) {
+        const b = btn("Give up ownership", "quiet", null);
+        b.onclick = act(b, async () => { if (confirm(`Give up ${p.title}? Someone else can then take it.`)) { await send("release", p); toast("Released."); } });
+        own.append(b);
+      }
+    }
+
+    const box = el("textarea", { placeholder: "Add details (optional)", maxlength: Core.MAX, "aria-label": "Details", on: { input: () => { draft.text = box.value; links(); } } });
+    box.value = draft.text;
+    const chips = el("div", { class: "chips" }, (ISSUES[p.kind] || ISSUES.other).map(i => el("button", { type: "button", class: "chip", "aria-pressed": String(draft.issues.has(i)),
+      on: { click: e => { draft.issues[draft.issues.has(i) ? "delete" : "add"](i); e.currentTarget.setAttribute("aria-pressed", String(draft.issues.has(i))); links(); } } }, i)));
+    const msg = () => Core.message({ title: p.title, ward: w && `${w.no} ${w.name}`, city: w && `Bengaluru ${w.corp}`, mine, issues: [...draft.issues], text: draft.text.trim(), lat: p.lat, lon: p.lon });
+    const live = [];
+    function links() {
+      const m = encodeURIComponent(msg()), s = encodeURIComponent(`${p.title}: ${[...draft.issues].join(", ") || "needs attention"}`);
+      live.forEach(([a, f]) => a.setAttribute("href", f(m, s)));
+    }
+    const link = (label, f) => { const a = el("a", { class: "btn", rel: "noopener" }, label); live.push([a, f]); return a; };
+    function person(role, name, note, c) {
+      const row = el("div", { class: "row" });
+      if (c.phone) row.append(link("Call", () => "tel:" + c.phone));
+      if (c.mobile) row.append(link("WhatsApp", m => `https://wa.me/${c.phone.slice(1)}?text=${m}`), link("SMS", m => `sms:${c.phone}?body=${m}`));
+      if (c.email) row.append(link("Email", (m, s) => `mailto:${c.email}?subject=${s}&body=${m}`));
+      return el("div", { class: "person" }, el("span", { class: "sub" }, role), el("b", {}, name), note && el("span", { class: "sub" }, note), row.children.length ? row : null);
+    }
+    const people = [];
+    if (w) {
+      const seen = new Set();
+      for (const [e, work, status] of p.works) {
+        const g = off.engineers[e]; seen.add(e);
+        people.push(person("Engineer in charge of work on this road", g.name, `${work}${status ? " (" + status + ")" : ""}`, { ...g, mobile: true }));
+      }
+      for (const x of w.eng.filter(x => !seen.has(x.e)).slice(0, seen.size ? 1 : 2)) {
+        const g = off.engineers[x.e];
+        people.push(person(w.near ? "Nearest engineer on record" : "Ward engineer", g.name,
+          w.near ? `No public work on record in this ward. In charge of works in ${w.near}.` : `In charge of ${x.n} public work${x.n > 1 ? "s" : ""} in this ward`, { ...g, mobile: true }));
+      }
+      const a = off.mla[w.ac];
+      people.push(person(`MLA, ${w.acn}`, a.name, a.party, { ...a, mobile: true }));
+      people.push(person("Corporator", "No corporator", off.corporator_note, {}));
+      people.push(person("City corporation", `Bengaluru ${w.corp} control room`, null, { ...off.corporations[w.corp], mobile: true }));
+      people.push(person("Helpline", off.helpline.name + " " + off.helpline.phone, null, off.helpline));
+    }
+
+    const ups = [...store.values()].filter(r => r.type === "update" && (alias.get(r.place) || r.place) === p.id).sort((a, b) => b.at - a.at).slice(0, 50);
+    const post = btn("Post publicly", "", null);
+    post.onclick = act(post, async () => {
+      const t = [[...draft.issues].join(", "), draft.text.trim()].filter(Boolean).join(": ");
+      if (!t) return toast("Pick a problem or write something first.", true);
+      await send("update", p, t.slice(0, Core.MAX)); draft = { issues: new Set(), text: "" }; toast("Posted."); render();
+    });
+    const url = WEB + `#${p.id}@${p.lat.toFixed(5)},${p.lon.toFixed(5)}`;
+    const share = btn("Share", "", async () => {
+      const text = `${p.title} on Streetkeeper`;
+      if (window.SkAndroid) window.SkAndroid.share(text + "\n" + url);
+      else if (navigator.share) navigator.share({ title: text, url }).catch(() => {});
+      else copy(url, "Link copied.");
+    });
+
+    $("body").replaceChildren(
+      el("h1", {}, p.title),
+      el("p", { class: "sub" }, cap(type), w ? ` in ward ${w.no}, ${w.name} (${w.corp})` : ""),
+      own,
+      el("h2", {}, "What needs fixing?"), chips, box, el("div", { class: "row" }, post, share),
+      ups.length ? el("h2", {}, "Updates") : "",
+      ups.length ? el("ul", { class: "list" }, ups.map(u => el("li", {}, u.text, el("div", { class: "sub" }, `${u.name}, ${ago(u.at)}`)))) : "",
+      el("h2", {}, "Who is in charge"),
+      w ? el("p", { class: "sub" }, "Your message is filled in for WhatsApp, SMS and email.") : "",
+      ...(w ? people : [el("p", {}, failed ? "Contacts could not load. Check your connection and reopen this place." : "No officials are listed for this area yet. ",
+        failed ? "" : el("a", { href: REPO + "#add-your-city", target: "_blank", rel: "noopener" }, "Add your city"))]),
+      w ? el("p", { class: "src" }, "Sources: ",
+        el("a", { href: off.engineer_source.url, target: "_blank", rel: "noopener" }, "GBA Naksha"), ", ",
+        el("a", { href: off.mla_source.url, target: "_blank", rel: "noopener" }, "Karnataka Legislative Assembly"), ", ",
+        el("a", { href: off.corporation_source.url, target: "_blank", rel: "noopener" }, "GBA"), ". ",
+        el("a", { href: `${REPO}/issues/new?title=${encodeURIComponent(`Wrong contact: ${w.corp} ward ${w.no} ${w.name}`)}`, target: "_blank", rel: "noopener" }, "Report a wrong contact")) : "");
+    links();
+    $("sheet").hidden = false;
+  }
+
+  /* ---------- my places ---------- */
+  $("me").onclick = () => {
+    sel = null; ++turn; paint(); $("hint").textContent = "";
+    const mine = [...owned.values()].filter(r => r.by === me).sort((a, b) => b.at - a.at);
+    const name = el("input", { class: "field", maxlength: 30, "aria-label": "Your public name", on: { change: () => {
+      const v = Core.clean(name.value, 30);
+      if (v) localStorage.setItem("sk.name", v); else localStorage.removeItem("sk.name");
+      name.value = myName(); toast("Name saved. It shows on your next claim or post.");
+    } } });
+    name.value = myName();
+    $("body").replaceChildren(
+      el("h1", {}, "My places"),
+      mine.length ? el("ul", { class: "list" }, mine.map(r => el("li", {}, btn(r.title || r.place, "", async () => {
+        close();
+        map.jumpTo({ center: [r.lon, r.lat], zoom: 17 });
+        await refresh();
+        let p = places.get(alias.get(r.place));
+        if (!p) try { p = await fromOSM({ lng: r.lon, lat: r.lat }, r.place); } catch (e) { /* reported below */ }
+        if (p) select(p); else toast("Could not open that place. Try again.", true);
+      }), el("div", { class: "sub" }, "Since " + ago(r.at))))) : el("p", {}, "You do not own anything yet. Close this and tap a road or park on the map."),
+      el("h2", {}, "Your public name"), name,
+      el("h2", {}, "Use the same identity on another device"),
+      el("p", { class: "sub" }, "There is no account. Your identity is a secret key kept on this device. Copy it to your other device, and do not share it with anyone."),
+      el("div", { class: "row" }, btn("Copy my key", "", () => copy(N.nip19.nsecEncode(sk), "Key copied. Keep it private.")),
+        btn("Enter a key", "", () => {
+          const v = (prompt("Paste your key (starts with nsec1). It replaces the identity on this device.") || "").trim();
+          if (!v) return;
+          try {
+            const d = N.nip19.decode(v); if (d.type !== "nsec") throw 0;
+            localStorage.setItem("sk.key", hex(d.data)); localStorage.removeItem("sk.name"); location.reload();
+          } catch (e) { toast("That is not a valid key.", true); }
+        })),
+      el("h2", {}, "About"),
+      el("p", { class: "sub" }, "Owning a place here is a volunteer promise, not a legal right. Claims and posts are public and shared through open Nostr relays, so do not post private details. Map data © OpenStreetMap contributors."));
+    $("sheet").hidden = false; $("sheet").scrollTop = 0;
+  };
+
+  /* ---------- search and location ---------- */
+  $("search").onsubmit = async e => {
+    e.preventDefault(); $("q").blur();
+    const q = $("q").value.trim(), R = $("results");
+    if (!q) return;
+    const b = map.getBounds(), box = [b.getWest() - 0.2, b.getNorth() + 0.2, b.getEast() + 0.2, b.getSouth() - 0.2].join(",");
+    let r;
+    try { r = await getJSON(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&viewbox=${box}&q=${encodeURIComponent(q)}`); }
+    catch (err) { return toast("Search failed. Check your connection.", true); }
+    R.replaceChildren(...(r.length ? r.map(x => el("li", {}, el("button", { type: "button", on: { click: () => { R.hidden = true; close(); map.jumpTo({ center: [+x.lon, +x.lat], zoom: 16.5 }); } } }, x.display_name)))
+      : [el("li", { class: "none" }, `Nothing found for “${q}”.`)]));
+    R.hidden = false;
+  };
+  $("q").addEventListener("input", () => { if (!$("q").value) $("results").hidden = true; });
+  let dot;
+  $("locate").onclick = () => {
+    if (!navigator.geolocation) return toast("Location is not available on this device.", true);
+    navigator.geolocation.getCurrentPosition(g => {
+      const c = [g.coords.longitude, g.coords.latitude];
+      if (!dot) dot = new maplibregl.Marker({ color: "#2f6fed" });
+      dot.setLngLat(c).addTo(map); map.jumpTo({ center: c, zoom: 17 });
+    }, () => toast("Could not get your location. Check that location is on and allowed.", true), { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+  };
+})();
