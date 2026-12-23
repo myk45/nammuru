@@ -39,7 +39,8 @@ let calm = 0;                        // until then, ignore taps
 // The second tap of a double tap must not hit whatever a box has just covered or uncovered.
 document.addEventListener("click", e => { if (e.detail > 0 && Date.now() < calm) { e.stopPropagation(); e.preventDefault(); } }, true);
 
-function box(title, text, inputs, buttons, result) {
+/* Resolves to a button's value, to result() for the button marked true when there are inputs, or to null when dismissed. */
+export function box(title, text, inputs, buttons, result) {
   return new Promise(done => {
     let answer = null;
     const form = el("form", {}, el("h2", {}, title), text && el("p", {}, text), inputs,

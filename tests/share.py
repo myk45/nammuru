@@ -11,6 +11,10 @@ try:
     a.until("(window.wrappedJSObject||window).__sk.map.queryRenderedFeatures({layers:['sel-case']}).length", 5); ok("it is highlighted as free", own(a).startswith("[0"), own(a)); a.shoot("s_desktop")
     b.load(at); ok("a shared link opens the same place", b.until("!document.getElementById('sheet').hidden", 15) and b.js("return document.querySelector('h1').textContent") == a.js("return document.querySelector('h1').textContent"))
     b.press("Own this"); ok("others see the owner live", a.has("Owned by") and a.has("No current issues")); ok("no issues scores 10", a.score() == "10", a.score())
+    a.press("Take photo"); ok("the camera opens on a computer", a.until("(document.querySelector('dialog video')||{}).videoWidth>0")); time.sleep(.4); a.shoot("s_camera")
+    a.press("Cancel", "dialog[open]"); time.sleep(.4); ok("cancelling adds nothing", "Take photo" in a.text())
+    a.press("Take photo"); a.until("(document.querySelector('dialog video')||{}).videoWidth>0"); time.sleep(.4); a.choose("Take photo"); ok("a camera photo is added", a.has("Photo added", 45) and a.js("return document.querySelector('.shot img').naturalWidth>0"))
+    a.press("Remove"); a.has("Take photo")
     a.press("Pothole"); a.press("Garbage"); a.photo(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "road.jpg"))
     ok("photo uploads", a.has("Photo added", 45)); messages = [h for h in a.js("return [...document.querySelectorAll('#body a.act')].map(x=>x.getAttribute('href'))") if not h.startswith("tel:")]
     ok("every message carries the photo and the problem", messages and all("Photo%3A%20http" in h and "Pothole" in h for h in messages))

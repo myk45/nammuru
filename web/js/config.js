@@ -1,5 +1,5 @@
 /* Settings shared by every page. The release version lives here; Gradle reads it too. */
-export const VERSION = "0.5.0";
+export const VERSION = "0.6.0";
 export const APP = "streetkeeper";
 // ?ns=... gives tests their own space, so they never touch real claims.
 const ns = new URLSearchParams(location.search).get("ns") || "";

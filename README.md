@@ -27,8 +27,9 @@ This is a prototype, starting with Bengaluru.
 3. Pick a problem and add a photo. Report it publicly, then call, WhatsApp, SMS or email the engineer or MLA. The message is written for you.
 4. Once a complaint is filed with the city, tap **Ticket raised?** on the issue and add its number. Everyone then sees that status.
 5. When it is fixed, the owner, or whoever reported it, taps **Mark as resolved**.
-6. Tap the ward under a place's name to see its border, score and the places that need attention.
-7. Tap **Message owner** to write to the owner privately. Replies appear in **My places**.
+6. Tap **History** on an issue to log each call, message or visit and what came of it. Share the history as a report, or save it as a PDF.
+7. Tap the ward under a place's name to see its border, score and the places that need attention.
+8. Tap **Message owner** to write to the owner privately. Replies appear in **My places**.
 
 The Android app attaches the photo itself to WhatsApp and email. SMS and the web version send a link to it.
 

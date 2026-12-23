@@ -13,6 +13,7 @@ import * as sheet from "./sheet.js";
 import * as storage from "./storage.js";
 import { placeScreen } from "./view-place.js";
 import { wardScreen } from "./view-ward.js";
+import { issueScreen } from "./view-issue.js";
 import { chatScreen } from "./view-chat.js";
 import { mineScreen } from "./view-mine.js";
 
@@ -50,6 +51,7 @@ const go = {
     if (shape) { const [w, s, e, n] = shape.box; net.followCells(core.cells(w, s, e, n)); map.fit(shape.box); }
     open(wardScreen(city, index, go), null, shape);
   },
+  issue(p, id) { const shapes = p.city && places.wardShapes(p.city); open(issueScreen(p, id, go), p, (shapes && shapes.find(w => w.index === p.ward)) || null); },
   chat(peer, place, name) { open(chatScreen(peer, place, name, go), null, null); },
   mine() { follow(); open(mineScreen(go), null, null); },
   unread() {

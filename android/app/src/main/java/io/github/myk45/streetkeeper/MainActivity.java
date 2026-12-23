@@ -78,6 +78,10 @@ public class MainActivity extends Activity {
             Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text);
             runOnUiThread(() -> startActivity(Intent.createChooser(i, null)));
         }
+        /* Android's print screen, which can also save a PDF. */
+        @JavascriptInterface public void print(String title) {
+            runOnUiThread(() -> getSystemService(android.print.PrintManager.class).print(title, web.createPrintDocumentAdapter(title), null));
+        }
         /* The WebView refuses clipboard access to the page. */
         @JavascriptInterface public void copy(String text) {
             android.content.ClipData c = android.content.ClipData.newPlainText("Streetkeeper", text);

@@ -6,12 +6,12 @@ The website is plain JavaScript modules in `web/js/`. The Android app in `androi
 
 | Group | Modules |
 |---|---|
-| Settings and rules | `config.js`; `core.js`: record checks, ownership, scores, votes. No page, network or storage |
+| Settings and rules | `config.js`; `core.js`: record checks, ownership, scores, votes; `report.js`: an issue's history as text. No page, network or storage |
 | This device | `storage.js`, `account.js`: the key pair and private link |
 | Shared records | `store.js`: everything we know; `relay.js`: one connection; `net.js`: what to follow, and one function per thing a person can publish |
 | Page helpers | `dom.js`, `icons.js`, `sheet.js`: the panel that shows one screen |
-| Subjects | `places.js`, `photos.js`, `messages.js`, `contacts.js`, `gate.js`: who is acting; `map.js` |
-| Screens | `view-place.js`, `view-ward.js`, `view-chat.js`, `view-mine.js` |
+| Subjects | `places.js`, `photos.js`, `camera.js`, `messages.js`, `contacts.js`, `gate.js`: who is acting; `map.js` |
+| Screens | `view-place.js`, `view-issue.js`, `view-ward.js`, `view-chat.js`, `view-mine.js` |
 | Start | `app.js`: wires it together and passes screens the links to each other |
 
 ## Rules worth knowing

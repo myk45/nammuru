@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0
+
+**New**
+- Every issue has a history: when it was reported, the ticket, each call, message or visit and what came of it, and the fix. The owner and the person who reported it can add entries. Anyone can share the history as text, print it or save it as a PDF.
+
+**Fixed**
+- In a browser, adding a photo did not offer the camera. **Take photo** now opens it on phones and computers, and **Choose photo** opens saved pictures.
+
 ## 0.5.0
 
 **New**

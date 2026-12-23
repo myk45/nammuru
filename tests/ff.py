@@ -13,7 +13,7 @@ class FF:
         os.makedirs(CACHE, exist_ok=True)
         self.dir = tempfile.mkdtemp(prefix="ff-profile-", dir=CACHE)
         with open(os.path.join(self.dir, "user.js"), "w") as f:
-            f.write(f'user_pref("marionette.port", {port});user_pref("webgl.force-enabled", true);user_pref("geo.enabled", false);user_pref("browser.shell.checkDefaultBrowser", false);user_pref("datareporting.policy.dataSubmissionEnabled", false);user_pref("app.update.enabled", false);')
+            f.write(f'user_pref("marionette.port", {port});user_pref("webgl.force-enabled", true);user_pref("geo.enabled", false);user_pref("media.navigator.streams.fake", true);user_pref("media.navigator.permission.disabled", true);user_pref("browser.shell.checkDefaultBrowser", false);user_pref("datareporting.policy.dataSubmissionEnabled", false);user_pref("app.update.enabled", false);')
         self.p = subprocess.Popen(["firefox", *([] if os.environ.get("FF_SCREEN") else ["--headless"]), "--marionette", "--no-remote", "--profile", self.dir, f"--width={w}", f"--height={h}"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         for _ in range(100):
             try: self.s = socket.create_connection(("127.0.0.1", port), 2); break

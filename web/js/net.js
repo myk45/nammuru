@@ -117,7 +117,12 @@ export const report = (p, key, { text, issues, img }) =>
 export const withdraw = (p, r) => publish({ d: r.d, type: "gone", area: cell(p), content: { ...about(p), place: r.place } });
 const mark = (type, p, r, more) => publish({ d: `${NS}:${type}:${r.id}`, type, area: cell(p), content: { ...about(p), ref: r.id, ...more } });
 export const resolve = (p, r) => mark("fixed", p, r);
-export const ticket = (p, r, no) => mark("ticket", p, r, { no });
+// A corrected number keeps the day the ticket was first raised.
+export const ticket = (p, r, no) => mark("ticket", p, r, { no, since: r.ticket ? r.ticket.since : now() });
+/* One entry in an issue's history. key tells entries apart. */
+export const step = (p, r, key, { how, who, result, text, when }) =>
+  publish({ d: `${NS}:step:${r.id}:${key}`, type: "step", area: cell(p), content: { ...about(p), ref: r.id, how, who, result, text, when } });
+export const removeStep = (p, r, s) => publish({ d: s.d, type: "step", area: cell(p), content: { ...about(p), ref: r.id } });
 export const flag = (p, r) => mark("report", p, r);
 export const vote = (p, contact, ok) =>
   publish({ d: `${NS}:contact:${contact}`, type: "contact", area: contactArea(p.city), content: { ...about(p), contact, ok } });

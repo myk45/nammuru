@@ -7,6 +7,9 @@ export const HOSTS = ["blossom.primal.net", "nostr.download", "nostr.media", "cd
 // How much each open problem takes off a score of 10.
 export const WEIGHT = { "Pothole": 3, "Open drain": 3, "Sewage": 3, "Waterlogging": 2, "Broken footpath": 2, "Streetlight": 2, "Lighting": 2, "Garbage": 2,
   "Fallen tree": 2, "Encroachment": 2, "Broken fence": 1, "No shelter": 2, "Broken seat": 1, "No signboard": 1, "Broken equipment": 2, "Plants dying": 1, "Locked gate": 2, "Toilet": 2, "Other": 1 };
+// What can be logged in an issue's history: how someone was contacted, and what came of it.
+export const HOW = ["Called", "Sent WhatsApp to", "Sent SMS to", "Emailed", "Visited", "Note"];
+export const RESULT = ["No answer", "Wrong number", "Replied", "Promised to fix it", "Refused", "Work started", ""];
 const LAUNCH = 1797984000;     // no claim can be older than the app itself
 
 const GH = "0123456789bcdefghjkmnpqrstuvwxyz";
@@ -73,6 +76,9 @@ export function nextTerms(prev, now) {
   return (prev.type === "own" ? [...prev.terms, [prev.at, Math.max(now, prev.at)]] : prev.terms).slice(-MAX_TERMS);
 }
 
+/* When something happened, if that was before it was written down. Never later, and at most a year earlier. */
+const happened = (t, at) => Number.isInteger(t) && t <= at && t >= at - 366 * 86400 ? t : at;
+
 /* A corrected contact. An empty phone means the correction was withdrawn. */
 function editFields(c) {
   if (!isPhone(c.phone)) return { phone: "", whatsapp: "", email: "" };
@@ -96,7 +102,7 @@ export function parse(ev, now, ns) {
       if (!isHex(c.to) || c.to === ev.pubkey || typeof c.box !== "string" || !d.startsWith(`${ns}:msg:${c.to}:`)) return null;
       return { id: ev.id, by: ev.pubkey, at: ev.created_at, d, type: "msg", to: c.to, box: c.box };
     }
-    if (!isPlace(c.place) || !["own", "release", "update", "gone", "fixed", "ticket", "report", "contact", "edit"].includes(c.type)) return null;
+    if (!isPlace(c.place) || !["own", "release", "update", "gone", "fixed", "ticket", "report", "contact", "edit", "step"].includes(c.type)) return null;
     // One slot per person per place, so a later release replaces the claim.
     if ((c.type === "own" || c.type === "release") && d !== ns + ":own:" + c.place) return null;
     if ((c.type === "update" || c.type === "gone") && !d.startsWith(ns + ":upd:" + c.place + ":")) return null;
@@ -104,12 +110,15 @@ export function parse(ev, now, ns) {
     if (["fixed", "ticket", "report"].includes(c.type) && (!ref || d !== `${ns}:${c.type}:${ref}`)) return null;
     if (c.type === "contact" && (!(isContact(c.contact) || isHex(c.contact)) || typeof c.ok !== "boolean" || d !== `${ns}:contact:${c.contact}`)) return null;
     if (c.type === "edit" && (!isContact(c.contact) || d !== `${ns}:edit:${c.place}:${c.contact}`)) return null;
+    if (c.type === "step" && (!ref || !d.startsWith(`${ns}:step:${ref}:`))) return null;
     const lat = Number(c.lat), lon = Number(c.lon);
     if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return null;
     const r = { id: ev.id, by: ev.pubkey, at: ev.created_at, d, type: c.type, place: c.place, lat, lon,
       title: clean(c.title, 120), name: clean(c.name, 30) || autoName(ev.pubkey), ...body(c), ref };
     if (c.type === "contact") Object.assign(r, { contact: c.contact, ok: c.ok });
-    if (c.type === "ticket") r.no = clean(c.no, 30);
+    if (c.type === "ticket") Object.assign(r, { no: clean(c.no, 30), since: happened(c.since, ev.created_at) });
+    // An unknown or missing "how" means the entry was removed.
+    if (c.type === "step") Object.assign(r, { how: HOW.includes(c.how) ? c.how : "", who: clean(c.who, 80), result: RESULT.includes(c.result) ? c.result : "", when: happened(c.when, ev.created_at) });
     if (c.type === "edit") Object.assign(r, { contact: c.contact, ...editFields(c) });
     if (c.type === "own" || c.type === "release") r.terms = terms(c, ev.created_at);
     return r;
@@ -145,7 +154,7 @@ export function letter(text) {
   } catch (e) { return null; }
 }
 
-/* Reports for one place, newest first, each with its ticket and fix if there is one.
+/* Reports for one place, newest first, each with its history steps, and its ticket and fix if there is one.
    Its author can add those, and so can whoever owned the place at that moment:
    the present owner since their claim, or an earlier owner for the time before it. */
 export function issues(store, same, hidden) { return issuesOf([...store.values()].filter(r => same(r.place)), hidden); }
@@ -155,7 +164,7 @@ function issuesOf(all, hidden) {
   const may = (f, r) => f.by === r.by || (owner && owner.at <= f.at ? f.by === owner.by
     : slots.some(s => s.by === f.by && s.terms.some(([from, to]) => from <= f.at && f.at <= to)));
   const mark = (type, r) => all.filter(f => f.type === type && f.ref === r.id && may(f, r)).sort((a, b) => b.at - a.at)[0] || null;
-  return all.filter(r => r.type === "update" && !hidden(r)).map(r => ({ ...r, ticket: mark("ticket", r), fix: mark("fixed", r) })).sort((a, b) => b.at - a.at);
+  return all.filter(r => r.type === "update" && !hidden(r)).map(r => ({ ...r, ticket: mark("ticket", r), fix: mark("fixed", r), steps: all.filter(s => s.type === "step" && s.ref === r.id && s.how && !hidden(s) && may(s, r)) })).sort((a, b) => b.at - a.at);
 }
 export const openIssues = (store, same, hidden) => issues(store, same, hidden).filter(r => !r.fix);
 

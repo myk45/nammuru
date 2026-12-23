@@ -6,6 +6,8 @@ import { ago, btn, copy, el, ext, plural, sure, askText, toast } from "./dom.js"
 import { icon } from "./icons.js";
 import { displayName, hidden, hide, records } from "./store.js";
 import { base64, erase, shrink, upload } from "./photos.js";
+import { takePhoto } from "./camera.js";
+import { kinds } from "./report.js";
 import { gated } from "./gate.js";
 import * as contacts from "./contacts.js";
 import * as net from "./net.js";
@@ -19,7 +21,6 @@ const PROBLEMS = {
   other: ["Garbage", "Lighting", "Broken equipment", "Plants dying", "Locked gate", "Toilet"] };
 const MOST_SHOWN = 30, MOST_RESOLVED = 5;
 const now = () => Date.now() / 1000;
-const kinds = r => r.issues.join(", ") || "Other";
 
 /* What someone is writing. Kept per place, so looking elsewhere does not lose it. */
 const drafts = new Map();
@@ -32,7 +33,7 @@ export const wardScore = (city, ward) => area(records, places.canonical, r => pl
 export const scoreBox = s => el("div", { class: "score " + s.label.toLowerCase(), role: "img", "aria-label": `Condition ${s.n} out of 10, ${s.label}` },
   el("b", {}, String(s.n)), el("span", {}, "/10"), el("em", {}, s.label));
 
-/* go: { chat(peer, place, name), ward(city, index) }, passed in so screens do not depend on each other. */
+/* go: { chat(peer, place, name), ward(city, index), issue(p, id) }, passed in so screens do not depend on each other. */
 export function placeScreen(p, go) {
   const d = draftFor(p), originals = new Set();        // contacts shown without their correction
   const screen = { place: p, draw };
@@ -53,7 +54,7 @@ export function placeScreen(p, go) {
   }
 
   function issueRow(r, mine) {
-    const author = r.by === me, row = el("div", { class: "links" });
+    const author = r.by === me, row = el("div", { class: "links" }, btn("History", "small", () => go.issue(p, r.id)));
     if (author || mine) row.append(saves(btn("Mark as resolved", "small"), () => net.resolve(p, r), "Marked as resolved."),
       act(btn(r.ticket ? "Edit ticket" : "Ticket raised?", "small"), async () => {
         const got = await askText("Ticket raised", "Add this once a complaint is filed with the city. The number is optional and public.",
@@ -79,7 +80,7 @@ export function placeScreen(p, go) {
     pic.onerror = () => { if (++i < img.at.length) { pic.src = a.href = photoURL(img, i); } else a.remove(); };
     return a;
   }
-  const resolvedRow = r => el("li", {}, el("div", {}, el("b", {}, kinds(r)), el("span", { class: "state done" }, "Resolved"), el("span", { class: "sub" }, `${displayName(r.fix.by, r.fix.name)}, ${ago(r.fix.at)}`)));
+  const resolvedRow = r => el("li", {}, el("div", {}, el("b", {}, kinds(r)), el("span", { class: "state done" }, "Resolved"), el("span", { class: "sub" }, `${displayName(r.fix.by, r.fix.name)}, ${ago(r.fix.at)}`), el("div", { class: "links" }, btn("History", "small", () => go.issue(p, r.id)))));
 
   /* ---------- writing a report ---------- */
   function addPhoto(file) {
@@ -107,8 +108,18 @@ export function placeScreen(p, go) {
     const q = d.photo;
     if (q) return el("div", { class: "shot" }, el("img", { src: q.url || null, alt: "Your photo" }), el("div", {}, el("span", { class: "sub" }, STATE[q.state]),
       el("div", { class: "links" }, q.state === "bad" && btn("Try again", "small", sendPhoto), btn("Remove", "small quiet", removePhoto))));
-    const file = el("input", { type: "file", accept: "image/*", hidden: true, on: { change: () => { if (file.files[0]) addPhoto(file.files[0]); } } });
-    return el("div", { class: "shot" }, btn([icon("Camera"), "Add photo"], "cam", () => file.click()), file);
+    const picker = attrs => { const f = el("input", { type: "file", accept: "image/*", hidden: true, ...attrs, on: { change: () => { if (f.files[0]) addPhoto(f.files[0]); } } }); return f; };
+    const file = picker();
+    // The Android app's own chooser offers both the camera and the gallery.
+    if (BRIDGE) return el("div", { class: "shot" }, btn([icon("Camera"), "Add photo"], "cam", () => file.click()), file);
+    // Phone browsers may offer only the gallery unless asked for the camera. Computers ignore "capture", so they get our own camera box.
+    const phone = matchMedia("(pointer: coarse)").matches, shot = phone && picker({ capture: "environment" });
+    const take = act(btn([icon("Camera"), "Take photo"], "cam"), async () => {
+      if (phone) return shot.click();
+      const picture = await takePhoto();
+      if (picture) addPhoto(picture);
+    });
+    return el("div", { class: "shot" }, take, btn("Choose photo", "", () => file.click()), file, shot);
   }
   async function post() {
     if (!d.issues.size && !d.text.trim() && !d.photo) return toast("Pick a problem or add a photo first.", true);
