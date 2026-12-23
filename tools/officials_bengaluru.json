@@ -7,7 +7,7 @@
   "name": "GBA helpline",
   "phone": "1533"
  },
- "corporator_note": "Seat vacant. The five corporations have not had an election yet.",
+ "corporator_vacant": {"contact": "Bengaluru has had no elected corporators since September 2020.", "ward": "has no elected corporator. City elections have not been held since 2015."},
  "corporation_source": {
   "name": "GBA helpline post on X",
   "url": "https://x.com/GBA_office/status/2102004396527902957"

@@ -58,7 +58,7 @@ A road is all the connected pieces with the same name inside one ward, so each o
 | Road and division engineers | [GBA Naksha](https://gba.karnataka.gov.in/unified-gis-platform/map): engineer in charge of public works. Each division covers several wards |
 | Ward engineers | [City Officials by Bengawalk](https://bengawalk.com/work/city-officials/) and [Vonter](https://github.com/Vonter/city-officials), CC BY 4.0: assistant engineer for road maintenance, in 332 of 369 wards. Carried over from the wards before 2025, so names can be out of date. We tidied names and left out two numbers shared by many wards |
 | MLAs | [Karnataka Legislative Assembly member list](https://kla.kar.nic.in/assembly/member/16membersaddress_eng.pdf), 1 September 2026 |
-| Corporators | None. The five corporations have not had an election yet |
+| Corporators | None. Bengaluru has had no elected corporators since September 2020, and the app says so. It offers the [control room of the ward's corporation](https://x.com/GBA_office/status/2102004396527902957) instead |
 | Ward boundaries | 369 GBA wards (2025), [bharatlas](https://bharatlas.com/view/wards_bengaluru_gba), CC0 |
 
 GBA does not publish a ward-by-ward engineer list. The app infers it from who runs public works there. Where a ward has no works on record, it shows the nearest engineer in the same assembly constituency or zone, labelled "Nearest ward engineer". If a contact is wrong, please open an issue.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.0
+
+- Every place now shows that its ward has no elected corporator, just before the MLA, with a button to call the city corporation instead. The ward page says so too.
+
 ## 0.7.2
 
 - The website is now https://myk45.github.io/nammuru/ and the project is `myk45/nammuru`. Shared links use the new address. If you saved the website to your home screen, add it again.

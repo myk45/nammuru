@@ -9,6 +9,9 @@ try:
     ok("every ward has its name", a.page("(()=>{const n=__sk.map.getSource('ward-names').serialize().data.features.map(f=>f.properties.name);return n.length>300&&n.every(x=>/^\\d+ \\S/.test(x))})()"))
     at = a.tap_road(); b.load(at)
     ok("the ward has its own engineer, and at most three people are listed", "Ward engineer" in a.text() and "ivision engineer" in a.text() and len(badges(a)) == 3, a.text())
+    roles = a.js("return [...document.querySelectorAll('.person .sub')].map(x=>x.textContent).filter(t=>/engineer|Corporator|MLA/.test(t))")
+    ok("the vacant corporator seat is shown just before the MLA", roles[-2:] == ["Corporator", "MLA"] and len(roles) == 4 and "No corporator" in a.text(), roles)
+    call = a.js("const x=document.querySelector('.vacant a');return [x.textContent,x.getAttribute('href')]"); ok("it offers the ward's own corporation", call == ["Call South corporation", "tel:+919480685704"], call)
     ok("every contact starts unverified", len(badges(a)) >= 2 and set(badges(a)) == {"Unverified"}, badges(a)); ok("only an owner can edit", "Edit contact" not in a.text())
     b.press("Unverified"); time.sleep(.3); b.choose("Yes"); ok("a yes shows a check mark to others", a.until("document.querySelectorAll('.badge.yes svg').length===1"))
     b.press("Verified"); time.sleep(.3); b.choose("No"); ok("a changed answer replaces the first", a.until("!document.querySelector('.badge.yes')"))
@@ -31,6 +34,7 @@ try:
     ok("ward borders are drawn", a.page("__sk.map.queryRenderedFeatures({layers:['ward']}).length>0||__sk.map.querySourceFeatures('ward').length>0"))
     b.press("Garbage"); b.press("Report issue"); a.has("Current issues (1)"); a.press("Ward "); ok("the ward screen shows an average", a.has("Ward score") and a.score() == "8", a.text())
     facts = a.js("return [...document.querySelectorAll('.facts b')].map(x=>x.textContent)"); ok("and counts", facts == ["1", "0", "0", "1"], facts); time.sleep(1); a.shoot("s_ward")
+    ok("the ward screen says the seat is vacant", "Corporator: seat vacant" in a.text() and "since 2015" in a.text(), a.text())
     ok("pending issues are listed", "Pending issues (1)" in a.text() and "no ticket yet" in a.js("return document.querySelector('.pending').innerText"), a.text())
     if LIVE:                         # ward names need the real map's font
         b.js("document.getElementById('close').click()"); b.page("__sk.map.jumpTo({zoom:13});0"); b.page_until("__sk.map.queryRenderedFeatures({layers:['ward-names']}).length>0", 20); time.sleep(1.5)

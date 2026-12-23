@@ -176,7 +176,17 @@ export function placeScreen(p, go) {
         button("Call", s.phone, () => "tel:" + s.phone), button("WhatsApp", digits, m => `https://wa.me/${digits}?text=${m}`),
         button("SMS", s.phone, m => `sms:${s.phone}?body=${m}`), s.email && button("Email", s.email, (m, t) => `mailto:${s.email}?subject=${t}&body=${m}`)), notes.childElementCount > 0 && notes);
     }
-    const rows = contacts.people(p, off).map(row);
+    /* Nobody holds the seat, so say that, and offer the corporation's control room instead. */
+    function vacancy() {
+      const line = off.corporations[ward.corp];
+      return el("div", { class: "person vacant" }, el("div", { class: "who" }, el("b", {}, "No corporator")), el("span", { class: "sub" }, "Corporator"),
+        el("p", {}, off.corporator_vacant.contact), line && el("a", { class: "act call", href: "tel:" + line.phone }, icon("Call"), `Call ${ward.corp} corporation`));
+    }
+    const rows = [];
+    for (const x of contacts.people(p, off)) {
+      if (x[0] === "MLA" && off.corporator_vacant) rows.push(vacancy());
+      rows.push(row(x));
+    }
     relink();
     return { rows, relink };
   }

@@ -25,6 +25,7 @@ export function wardScreen(city, index, go) {
         el("p", { class: "sub" }, s.score ? `Average over ${plural(s.places.length, "place")} that people own or have reported on.` : "Nobody owns a place here yet. Own a road to start the score.")),
       s.score ? scoreBox(s.score) : el("div", { class: "score na", role: "img", "aria-label": "No score yet" }, el("b", {}, "NA"), el("em", {}, "No owners"))),
       el("ul", { class: "facts" }, fact(s.open, "pending"), fact(s.tickets, "with a ticket"), fact(s.resolved, "resolved"), fact(s.owned, "owned")),
+      off.corporator_vacant && el("div", { class: "vacant" }, el("b", {}, "Corporator: seat vacant"), el("p", {}, `Ward ${w.no}, ${w.name} ${off.corporator_vacant.ward}`)),
       el("h2", {}, s.open ? `Pending issues (${s.open})` : "No pending issues"),
       s.open > 0 && el("ul", { class: "list pending" }, s.issues.slice(0, MOST).map(issue)),
       s.open > MOST && el("p", { class: "sub" }, `Showing the ${MOST} that have waited longest.`),
