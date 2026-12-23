@@ -6,13 +6,17 @@ import * as net from "./net.js";
 import { ownerOf } from "./places.js";
 import { askText, ask, plural, toast } from "./dom.js";
 
-/* Resolves the people to show: [role, official]. */
+/* The people to show, at most three: [role, official]. The engineer in charge of works on this road, or else of the
+   division; the ward's own assistant engineer; and the MLA. */
 export function people(p, off) {
   const w = off.wards[p.ward], list = [];
   if (!w) return list;
-  const first = p.works.length ? p.works[0][0] : -1, other = w.eng.find(x => x.e !== first);
+  const first = p.works.length ? p.works[0][0] : -1, other = w.eng.find(x => x.e !== first), own = (off.assistants || [])[w.ae];
+  const division = other && [w.near ? "Nearest division engineer" : "Division engineer", off.engineers[other.e]];
   if (first >= 0) list.push(["Engineer for this road", off.engineers[first]]);
-  if (other) list.push([w.near ? "Nearest ward engineer" : "Ward engineer", off.engineers[other.e]]);
+  else if (division) list.push(division);
+  if (own) list.push(["Ward engineer", { ...own, name: own.name || `Ward ${w.no} engineer` }]);
+  else if (first >= 0 && division) list.push(division);
   if (off.mla[w.ac]) list.push(["MLA", off.mla[w.ac]]);
   return list;
 }

@@ -41,7 +41,8 @@ export function mineScreen(go) {
       ...(old.length ? [el("h2", {}, "Earlier accounts on this device"), el("div", { class: "row" }, old.map(k => btn("Switch to " + displayName(publicKey(k), ""), "", () => become(k))))] : []),
       el("h2", {}, "About"),
       el("p", { class: "sub" }, "Owning a place here is a volunteer promise, not a legal right. Claims, reports, photos and contact edits are public. Messages are encrypted, though others can see that two accounts wrote to each other. All of it is kept on open Nostr relays and photo hosts, so do not post private details."),
-      el("p", { class: "sub" }, "Engineers are taken from public works on ", ext("https://gba.karnataka.gov.in/unified-gis-platform/map", "GBA Naksha"), ", MLAs from the ",
+      el("p", { class: "sub" }, "Road and division engineers are taken from public works on ", ext("https://gba.karnataka.gov.in/unified-gis-platform/map", "GBA Naksha"),
+        ", ward engineers from ", ext("https://bengawalk.com/work/city-officials/", "City Officials by Bengawalk"), " (CC BY 4.0, carried over from the wards before 2025), MLAs from the ",
         ext("https://kla.kar.nic.in/assembly/member/16membersaddress_eng.pdf", "Karnataka Legislative Assembly"), ". Map data © OpenStreetMap contributors. ", ext(REPO + "/issues/new?title=Wrong%20contact", "Report a wrong contact"), "."),
       el("p", { class: "sub" }, "Version " + VERSION)];
   }

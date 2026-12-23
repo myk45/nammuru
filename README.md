@@ -51,7 +51,8 @@ A road is all the connected pieces with the same name inside one ward, so each o
 
 | Contact | Source |
 |---|---|
-| Engineers | [GBA Naksha](https://gba.karnataka.gov.in/unified-gis-platform/map): engineer in charge of public works in the ward |
+| Road and division engineers | [GBA Naksha](https://gba.karnataka.gov.in/unified-gis-platform/map): engineer in charge of public works. Each division covers several wards |
+| Ward engineers | [City Officials by Bengawalk](https://bengawalk.com/work/city-officials/) and [Vonter](https://github.com/Vonter/city-officials), CC BY 4.0: assistant engineer for road maintenance, in 332 of 369 wards. Carried over from the wards before 2025, so names can be out of date. We tidied names and left out two numbers shared by many wards |
 | MLAs | [Karnataka Legislative Assembly member list](https://kla.kar.nic.in/assembly/member/16membersaddress_eng.pdf), 1 September 2026 |
 | Corporators | None. The five corporations have not had an election yet |
 | Ward boundaries | 369 GBA wards (2025), [bharatlas](https://bharatlas.com/view/wards_bengaluru_gba), CC0 |
@@ -99,10 +100,10 @@ python3 tests/run.py --live       # the browser tests against the published site
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for how the code is organised and how to release.
 
-Rebuild the Bengaluru pack by saving three files to `cache/`: `works_list.json` and `works_geojson.json` from the GBA Naksha API (`/api/works/list`, `/api/works/geojson`) and `wards.geojson` from bharatlas. Then run `tools/fetch_osm.py`, `tools/fetch_works.py` and `tools/build_bengaluru.py`.
+Rebuild the Bengaluru pack by saving three files to `cache/`: `works_list.json` and `works_geojson.json` from the GBA Naksha API (`/api/works/list`, `/api/works/geojson`) and `wards.geojson` from bharatlas. Then run `tools/fetch_osm.py`, `tools/fetch_works.py`, `tools/fetch_ward_engineers.py` and `tools/build_bengaluru.py`.
 
 Release signing reads `~/.config/streetkeeper/keystore.properties` (`storeFile`, `password`, `alias`).
 
 ## Licences
 
-Code is MIT. Map data is © OpenStreetMap contributors under the [ODbL](https://www.openstreetmap.org/copyright), including the road and place files in `web/data`.
+Code is MIT. Map data is © OpenStreetMap contributors under the [ODbL](https://www.openstreetmap.org/copyright), including the road and place files in `web/data`. Ward engineers are from City Officials by Bengawalk and Vonter, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

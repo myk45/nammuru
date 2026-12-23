@@ -218,6 +218,7 @@ dump(dict(type="FeatureCollection", features=[dict(type="Feature", properties=di
 off = json.load(open(os.path.join(ROOT, "tools", "officials_bengaluru.json")))
 off["wards"] = wj; off["engineers"] = engineers
 off["engineer_source"] = dict(name="GBA Naksha, engineer in charge of public works", url="https://gba.karnataka.gov.in/unified-gis-platform/map")
+__import__("fetch_ward_engineers").apply(off)
 dump(off, "officials.json")
 b = [min(w["box"][0] for w in wards), min(w["box"][1] for w in wards), max(w["box"][2] for w in wards), max(w["box"][3] for w in wards)]
 json.dump([dict(id="bengaluru", name="Bengaluru", bbox=[round(v, 4) for v in b], center=[77.5946, 12.9716], cell=CELL, tiles=sorted(f"{x}_{y}" for x, y in tiles))],

@@ -1,0 +1,1336 @@
+{
+ "source": {
+  "name": "City Officials by Bengawalk and Vonter, CC BY 4.0",
+  "url": "https://bengawalk.com/work/city-officials/"
+ },
+ "wards": {
+  "100: Srinagar": {
+   "name": "",
+   "phone": "+919480688156"
+  },
+  "101: Kempambudhi Ward": {
+   "name": "",
+   "phone": "+919480688155"
+  },
+  "102: Hanumanthanagar": {
+   "name": "",
+   "phone": "+919480688155"
+  },
+  "103: N.R Colony": {
+   "name": "",
+   "phone": "+919480688154"
+  },
+  "104: Thyagarajnagar": {
+   "name": "",
+   "phone": "+919480688164"
+  },
+  "105: Yediyuru": {
+   "name": "",
+   "phone": "+919480688167"
+  },
+  "106: Devagiri Temple Ward": {
+   "name": "",
+   "phone": "+919480688166"
+  },
+  "107: Dharmagiri Ward": {
+   "name": "",
+   "phone": "+919480688166"
+  },
+  "109: Kamakya Layout": {
+   "name": "",
+   "phone": "+919480688183"
+  },
+  "10: Abdul Kalam Nagar": {
+   "name": "",
+   "phone": "+919480688170"
+  },
+  "10: Basavanapura": {
+   "name": "Vinay",
+   "phone": "+919480688053"
+  },
+  "10: Cox Town": {
+   "name": "Shankarappa",
+   "phone": "+919480688079"
+  },
+  "10: Sunkadakatte": {
+   "name": "Praveen kumar G",
+   "phone": "+919480688071"
+  },
+  "10: Vidyaranyapura": {
+   "name": "Archna",
+   "phone": "+919480688009"
+  },
+  "110: Chikkalasandra": {
+   "name": "",
+   "phone": "+919480688183"
+  },
+  "111: Ittamadu": {
+   "name": "",
+   "phone": "+919480688161"
+  },
+  "112: Hosakerehalli": {
+   "name": "",
+   "phone": "+919480688161"
+  },
+  "11: Dodda Bidarakallu": {
+   "name": "Nagabhushan",
+   "phone": "+919480688040"
+  },
+  "11: Doddabommasandra": {
+   "name": "",
+   "phone": "+919480688010"
+  },
+  "11: Jayanagar East": {
+   "name": "",
+   "phone": "+919480688170"
+  },
+  "11: Krishnanagar": {
+   "name": "Vinay",
+   "phone": "+919480688053"
+  },
+  "11: Old Baiyappanahalli": {
+   "name": "Narasimaiah",
+   "phone": "+919480688050"
+  },
+  "12: Andrahalli": {
+   "name": "Nagabhushan",
+   "phone": "+919480688040"
+  },
+  "12: Devasandra": {
+   "name": "Vinay",
+   "phone": "+919480688053"
+  },
+  "12: Kasturi Nagar": {
+   "name": "Narasimaiah",
+   "phone": "+919480688050"
+  },
+  "12: Pattabhirama Nagara": {
+   "name": "",
+   "phone": "+919480688179"
+  },
+  "12: Thindlu": {
+   "name": "Archna",
+   "phone": "+919480688009"
+  },
+  "13: Kodigehalli": {
+   "name": "Praveen A R",
+   "phone": "+919480688008"
+  },
+  "13: Krishnaiahnapalya": {
+   "name": "Narasimaiah",
+   "phone": "+919480688050"
+  },
+  "13: Marenahalli South": {
+   "name": "",
+   "phone": "+919480688177"
+  },
+  "13: Nada prabhu Kempegowda Nagara": {
+   "name": "Nagabhushan",
+   "phone": "+919480688040"
+  },
+  "13: Rajarajeshwari Temple ward": {
+   "name": "Keshav Patil",
+   "phone": "+919480688055"
+  },
+  "14: Herohalli": {
+   "name": "Chittayya",
+   "phone": "+919480688072"
+  },
+  "14: J.P Nagar": {
+   "name": "",
+   "phone": "+919480688177"
+  },
+  "14: K.R Pura": {
+   "name": "Jagadeesh",
+   "phone": "+919480688052"
+  },
+  "14: Nagavarapalya": {
+   "name": "Srinivas",
+   "phone": "+919480688057"
+  },
+  "14: Rajiv Gandhi Nagar": {
+   "name": "Praveen A R",
+   "phone": "+919480688008"
+  },
+  "15: Byadarahalli": {
+   "name": "Chittayya",
+   "phone": "+919480688072"
+  },
+  "15: Byatarayanapura": {
+   "name": "",
+   "phone": "+919480688007"
+  },
+  "15: Indiranagar": {
+   "name": "Lingaraje Gowda",
+   "phone": "+919480688080"
+  },
+  "15: Ramamurthy Nagara": {
+   "name": "Ramesh",
+   "phone": "+919480688026"
+  },
+  "15: Shakambarinagara": {
+   "name": "",
+   "phone": "+919480688179"
+  },
+  "16: Amruthahalli": {
+   "name": "",
+   "phone": "+919480688007"
+  },
+  "16: Kotthur": {
+   "name": "Keshav Patil",
+   "phone": "+919480688055"
+  },
+  "16: New Thippasandra": {
+   "name": "Narashimaiah",
+   "phone": "+919480688058"
+  },
+  "16: Sarakki": {
+   "name": "",
+   "phone": "+919480688178"
+  },
+  "16: Ullal": {
+   "name": "Jagadeesh",
+   "phone": "+919480688130"
+  },
+  "17: Jakkur": {
+   "name": "Suresh Devataraju",
+   "phone": "+919480688006"
+  },
+  "17: Kaggadasapura": {
+   "name": "Srinivas",
+   "phone": "+919480688057"
+  },
+  "17: N.S Palya": {
+   "name": "",
+   "phone": "+919480688176"
+  },
+  "17: Nagadevanahalli": {
+   "name": "Jagadeesh",
+   "phone": "+919480688130"
+  },
+  "17: Vijinapura": {
+   "name": "Nagabushan",
+   "phone": "+919480688051"
+  },
+  "18: Dooravaninagar": {
+   "name": "Nagabushan",
+   "phone": "+919480688051"
+  },
+  "18: G.M Palya": {
+   "name": "Srinivas",
+   "phone": "+919480688057"
+  },
+  "18: Kempapura": {
+   "name": "Suresh Devataraju",
+   "phone": "+919480688006"
+  },
+  "18: Kengal Hanumanthaiah West": {
+   "name": "Nataraja N",
+   "phone": "+919480688159"
+  },
+  "18: Viswamanava Kuvempu Ward": {
+   "name": "",
+   "phone": "+919480688176"
+  },
+  "19: Jeevan Bhimanagar": {
+   "name": "Sri.V.Ravichandar",
+   "phone": "+919845382291"
+  },
+  "19: K.S. Nissar Ahmed Ward": {
+   "name": "G.D Somaiah",
+   "phone": "+919480688056"
+  },
+  "19: New Tavarekere": {
+   "name": "",
+   "phone": "+919480688172"
+  },
+  "19: Shivanapalya": {
+   "name": "Jagadeesh",
+   "phone": "+919480688130"
+  },
+  "19: Thanisandra": {
+   "name": "Suresh Devataraju",
+   "phone": "+919480688006"
+  },
+  "1: K Narayanapura": {
+   "name": "Ramesh Horamavu",
+   "phone": "+919480688025"
+  },
+  "1: Nagasandra": {
+   "name": "Sadashiv",
+   "phone": "+919480688039"
+  },
+  "1: Padmanabhanagara": {
+   "name": "",
+   "phone": "+919480688182"
+  },
+  "1: Raja Kempegowda ward": {
+   "name": "",
+   "phone": "+919480688001"
+  },
+  "1: Ramaswamy Palya": {
+   "name": "Rafii",
+   "phone": "+919480688062"
+  },
+  "20: A Narayanapura": {
+   "name": "G.D Somaiah",
+   "phone": "+919480688056"
+  },
+  "20: Kengeri Kote ward": {
+   "name": "Thimmaiya",
+   "phone": "+919480688198"
+  },
+  "20: Kodihalli": {
+   "name": "Sri.V.Ravichandar",
+   "phone": "+919845382291"
+  },
+  "20: Madiwala": {
+   "name": "",
+   "phone": "+919480688172"
+  },
+  "20: Sampigehalli": {
+   "name": "Manthesh",
+   "phone": "+919480688005"
+  },
+  "21: Chikka Adugodi": {
+   "name": "",
+   "phone": "+919480688152"
+  },
+  "21: Kengeri": {
+   "name": "Thimmaiya",
+   "phone": "+919480688198"
+  },
+  "21: Kogilu": {
+   "name": "Manthesh",
+   "phone": "+919480688005"
+  },
+  "21: Konena Agrahara": {
+   "name": "Sri.V.Ravichandar",
+   "phone": "+919845382291"
+  },
+  "21: Uday Nagar": {
+   "name": "G.D Somaiah",
+   "phone": "+919480688056"
+  },
+  "22: Domluru": {
+   "name": "SatishD",
+   "phone": "+919964310730"
+  },
+  "22: Mahadevapura": {
+   "name": "Srinivas",
+   "phone": "+919480688081"
+  },
+  "22: Nagavara": {
+   "name": "Nagraj",
+   "phone": "+919480688023"
+  },
+  "22: S.G Palya": {
+   "name": "",
+   "phone": "+919480688152"
+  },
+  "23: Hennur": {
+   "name": "Shivandaiah",
+   "phone": "+919480688024"
+  },
+  "23: Jogpalya": {
+   "name": "SatishD",
+   "phone": "+919964310730"
+  },
+  "23: Lakkasandra": {
+   "name": "",
+   "phone": "+919480688146"
+  },
+  "23: Sangama Ward": {
+   "name": "Srinivas",
+   "phone": "+919480688081"
+  },
+  "24: A Adugodi": {
+   "name": "",
+   "phone": "+919480688147"
+  },
+  "24: Agaram": {
+   "name": "Vinay",
+   "phone": "+919480688114"
+  },
+  "24: HBR Layout": {
+   "name": "Shivandaiah",
+   "phone": "+919480688024"
+  },
+  "24: Vignananagara": {
+   "name": "Srinivas",
+   "phone": "+919480688081"
+  },
+  "25: Ashokanagar": {
+   "name": "Nikhil Gowda",
+   "phone": "+919480688111"
+  },
+  "25: Govindapura": {
+   "name": "Nagraj",
+   "phone": "+919480688023"
+  },
+  "25: L.B Shastri Nagar": {
+   "name": "G.D Somaiah",
+   "phone": "+919480688087"
+  },
+  "25: National Games Village": {
+   "name": "",
+   "phone": "+919480688148"
+  },
+  "26: Ejipura": {
+   "name": "",
+   "phone": "+919480688148"
+  },
+  "26: Jagadish Nagar": {
+   "name": "G.D Somaiah",
+   "phone": "+919480688087"
+  },
+  "26: Samadhana Nagar": {
+   "name": "Nagraj",
+   "phone": "+919480688023"
+  },
+  "26: Vannarpet": {
+   "name": "Meghana",
+   "phone": "+919480688115"
+  },
+  "27: K.G.Halli": {
+   "name": "Jeevan",
+   "phone": "+919480688030"
+  },
+  "27: Sri Lakshmi Devi Ward": {
+   "name": "",
+   "phone": "+919480688151"
+  },
+  "27: Vibhootipura": {
+   "name": "G.D Somaiah",
+   "phone": "+919480688087"
+  },
+  "28: Kormangala East": {
+   "name": "",
+   "phone": "+919480688151"
+  },
+  "28: Venkateshpuram": {
+   "name": "Jeevan",
+   "phone": "+919480688030"
+  },
+  "29: Austin Town": {
+   "name": "Meghana",
+   "phone": "+919480688115"
+  },
+  "29: Kormangala West": {
+   "name": "",
+   "phone": "+919480688151"
+  },
+  "29: Lingarajpura": {
+   "name": "Shivandaiah",
+   "phone": "+919480688024"
+  },
+  "2: Aerocity": {
+   "name": "",
+   "phone": "+919480688001"
+  },
+  "2: Chokkasandra": {
+   "name": "Sadashiv",
+   "phone": "+919480688039"
+  },
+  "2: Horamavu": {
+   "name": "Ramesh Horamavu",
+   "phone": "+919480688025"
+  },
+  "2: Jayamahal": {
+   "name": "Jayanth k",
+   "phone": "+919845333855"
+  },
+  "2: Kadirenahalli": {
+   "name": "",
+   "phone": "+919480688182"
+  },
+  "30: Jakkasandra": {
+   "name": "",
+   "phone": "+919480688173"
+  },
+  "30: Kacharakanahalli": {
+   "name": "Krishna Reddy",
+   "phone": "+919480688029"
+  },
+  "30: Vinayakanagar": {
+   "name": "Panduranga Rathod",
+   "phone": "+919480688117"
+  },
+  "31: Kadugodi": {
+   "name": "Venkatesh",
+   "phone": "+919480688083"
+  },
+  "31: Kalyan Nagar": {
+   "name": "Sandeep",
+   "phone": "+919480688027"
+  },
+  "31: Kasavanahalli": {
+   "name": "Raghu",
+   "phone": "+919480688150"
+  },
+  "31: Shanthinagar": {
+   "name": "Panduranga Rathod",
+   "phone": "+919480688117"
+  },
+  "32: Banaswadi": {
+   "name": "Sandeep",
+   "phone": "+919480688027"
+  },
+  "32: Channasandra": {
+   "name": "Venkatesh",
+   "phone": "+919480688083"
+  },
+  "32: Kudlu": {
+   "name": "Yuva Kumar",
+   "phone": "+919480688191"
+  },
+  "32: SilverJubilee Park Ward": {
+   "name": "",
+   "phone": "+919480688118"
+  },
+  "33: Dharmaraya Swamy Temple Ward": {
+   "name": "",
+   "phone": "+919480688119"
+  },
+  "33: HRBR Layout": {
+   "name": "Krishna Reddy",
+   "phone": "+919480688029"
+  },
+  "33: Naganathapura": {
+   "name": "Yuva Kumar",
+   "phone": "+919480688191"
+  },
+  "33: S.M Krishna Ward": {
+   "name": "Muniyappa",
+   "phone": "+919480688082"
+  },
+  "34: Chikkathoguru": {
+   "name": "Cheluvaraju",
+   "phone": "+919480688192"
+  },
+  "34: D.V Gundappa Ward": {
+   "name": "",
+   "phone": "+919480688119"
+  },
+  "34: Kaveri Nagara": {
+   "name": "Muniyappa",
+   "phone": "+919480688082"
+  },
+  "34: Subbayanapalya": {
+   "name": "S Rajan",
+   "phone": "+919480688028"
+  },
+  "35: Garudachar Palya": {
+   "name": "Muniyappa",
+   "phone": "+919480688082"
+  },
+  "35: Hombegowda Nagara": {
+   "name": "",
+   "phone": "+919480688145"
+  },
+  "35: Kammanahalli": {
+   "name": "S Rajan",
+   "phone": "+919480688028"
+  },
+  "35: Vishwapriya Nagara": {
+   "name": "Cheluvaraju",
+   "phone": "+919480688192"
+  },
+  "36: Beguru": {
+   "name": "Cheluvaraju",
+   "phone": "+919480688192"
+  },
+  "36: Bharath Aikya Ward": {
+   "name": "C Rachipa",
+   "phone": "+919480688085"
+  },
+  "36: Maruthi Seva Nagara": {
+   "name": "Jagadish",
+   "phone": "+919480688059"
+  },
+  "36: Nalwadi Krishnaraja Wadiyar Ward": {
+   "name": "G T Dhananjaya",
+   "phone": "+919480688044"
+  },
+  "36: Someshwara Nagara": {
+   "name": "",
+   "phone": "+919480688145"
+  },
+  "37: BHEL Ward": {
+   "name": "",
+   "phone": "+919480688153"
+  },
+  "37: Dr. Puneeth Rajkumar Ward": {
+   "name": "Devarajaiah K B",
+   "phone": "+919480688043"
+  },
+  "37: Jeevanahalli": {
+   "name": "Jagadish",
+   "phone": "+919480688059"
+  },
+  "37: Kundalahalli": {
+   "name": "C Rachipa",
+   "phone": "+919480688085"
+  },
+  "37: Yelenahalli": {
+   "name": "Cheluvaraju",
+   "phone": "+919480688192"
+  },
+  "38: Doddakammanahalli": {
+   "name": "Cheluvaraju",
+   "phone": "+919480688192"
+  },
+  "38: Kanakanapalya": {
+   "name": "",
+   "phone": "+919480688153"
+  },
+  "38: Nandini Layout": {
+   "name": "Devarajaiah K B",
+   "phone": "+919480688043"
+  },
+  "38: Whitefield": {
+   "name": "Basavaraja TakkalakI",
+   "phone": "+919480688084"
+  },
+  "39: Gottigere": {
+   "name": "",
+   "phone": "+919480688194"
+  },
+  "39: Hagaduru": {
+   "name": "Basavaraja TakkalakI",
+   "phone": "+919480688084"
+  },
+  "39: Jai Maruthi Nagar": {
+   "name": "Devarajaiah K B",
+   "phone": "+919480688043"
+  },
+  "39: Venkat Reddy Nagara": {
+   "name": "",
+   "phone": "+919480688144"
+  },
+  "3: Chellakere": {
+   "name": "Ramesh Horamavu",
+   "phone": "+919480688025"
+  },
+  "3: Chowdeshwari ward": {
+   "name": "",
+   "phone": "+919480688002"
+  },
+  "3: Nelagadaranahalli": {
+   "name": "Swamy KS",
+   "phone": "+919480688041"
+  },
+  "3: Vasanth Nagar": {
+   "name": "Poojarappa",
+   "phone": "+919035836313"
+  },
+  "40: Anjanapura": {
+   "name": "Krishnaapa",
+   "phone": "+919480688196"
+  },
+  "40: Ashoka Pillar": {
+   "name": "",
+   "phone": "+919480688143"
+  },
+  "40: Mahalakshmipuram": {
+   "name": "Krishnappa",
+   "phone": "+919480688068"
+  },
+  "40: Shakthi Nagar": {
+   "name": "Basavaraj",
+   "phone": "+919480688031"
+  },
+  "40: Varthur": {
+   "name": "Nandish",
+   "phone": "+919480688149"
+  },
+  "41: Kothanur": {
+   "name": "",
+   "phone": "+919480688194"
+  },
+  "41: Munnenkolalu": {
+   "name": "Nandish",
+   "phone": "+919480688149"
+  },
+  "41: Nagapura": {
+   "name": "B .C Ravi Kumar",
+   "phone": "+919480688067"
+  },
+  "41: Periyar Nagar": {
+   "name": "Hruday Patil",
+   "phone": "+919480688048"
+  },
+  "41: V.V Puram": {
+   "name": "",
+   "phone": "+919480688143"
+  },
+  "42: Aruna Asif Ali Ward": {
+   "name": "Hruday Patil",
+   "phone": "+919480688048"
+  },
+  "42: Priyadarshini Ward": {
+   "name": "C Rachipa",
+   "phone": "+919480688085"
+  },
+  "42: RBI Layout": {
+   "name": "Shilpa",
+   "phone": "+919480688195"
+  },
+  "42: Raja Mayura Varma Ward": {
+   "name": "Venkatesh",
+   "phone": "+919480688075"
+  },
+  "42: Sunkenahalli": {
+   "name": "",
+   "phone": "+919480688142"
+  },
+  "43: Bheereshwara Nagar": {
+   "name": "Shilpa",
+   "phone": "+919480688195"
+  },
+  "43: Devaraj Urs Ward": {
+   "name": "",
+   "phone": "+919480688142"
+  },
+  "43: Dodda Nekkundi": {
+   "name": "C Rachipa",
+   "phone": "+919480688085"
+  },
+  "43: Kethamaranahalli": {
+   "name": "B .C Ravi Kumar",
+   "phone": "+919480688067"
+  },
+  "44: Ashwath Nagar": {
+   "name": "C Rachipa",
+   "phone": "+919480688085"
+  },
+  "44: Chamarajpet": {
+   "name": "Prathvish S. Nayak",
+   "phone": "+919480688140"
+  },
+  "44: Harinagar": {
+   "name": "Krishnaapa",
+   "phone": "+919480688196"
+  },
+  "44: Shankar Mutt": {
+   "name": "Venkatesh",
+   "phone": "+919480688075"
+  },
+  "45: K.R Market": {
+   "name": "Arun",
+   "phone": "+919480688139"
+  },
+  "45: Konanakunte": {
+   "name": "Krishnaapa",
+   "phone": "+919480688196"
+  },
+  "45: Kushal Nagar": {
+   "name": "Basavaraj",
+   "phone": "+919480688031"
+  },
+  "45: Marathahalli": {
+   "name": "Raghu",
+   "phone": "+919480688086"
+  },
+  "45: Shakthi Ganapathi Nagara": {
+   "name": "Devarajaiah K B",
+   "phone": "+919480688074"
+  },
+  "46: Cheluvadi Palya": {
+   "name": "Hemanth Kumar",
+   "phone": "+919480688138"
+  },
+  "46: Kamalanagara": {
+   "name": "Prakash",
+   "phone": "+919480688102"
+  },
+  "46: Sagayapuram": {
+   "name": "Basavaraj",
+   "phone": "+919480688060"
+  },
+  "46: Yamalur": {
+   "name": "Raghu",
+   "phone": "+919480688150"
+  },
+  "46: Yelachenahalli": {
+   "name": "Narendra kumar",
+   "phone": "+919480688185"
+  },
+  "47: Bellanduru": {
+   "name": "Raghu",
+   "phone": "+919480688150"
+  },
+  "47: Chandranagara": {
+   "name": "Narendra kumar",
+   "phone": "+919480688185"
+  },
+  "47: IPD Salappa Ward": {
+   "name": "Hemanth Kumar",
+   "phone": "+919480688138"
+  },
+  "47: Pulakeshi Nagar": {
+   "name": "Mruthunjaya",
+   "phone": "+919480688078"
+  },
+  "47: Vrishabhavathi Nagar": {
+   "name": "Prakash",
+   "phone": "+919480688102"
+  },
+  "48: Azad Nagar": {
+   "name": "Harshith G. Tarase",
+   "phone": "+919480688141"
+  },
+  "48: Mathikere": {
+   "name": "Sushma K.S",
+   "phone": "+919480688036"
+  },
+  "48: Panathur": {
+   "name": "Nandish",
+   "phone": "+919480688149"
+  },
+  "48: Vasanthapura": {
+   "name": "Venkat Malavaiya",
+   "phone": "+919480688197"
+  },
+  "49: Aramane Nagara": {
+   "name": "Harsha Nayak",
+   "phone": "+919480688035"
+  },
+  "49: Jaya Chamarajendra Nagara": {
+   "name": "Kiran Dodamani",
+   "phone": "+919480688046"
+  },
+  "49: Kasturbha Nagar": {
+   "name": "Harshith G. Tarase",
+   "phone": "+919480688141"
+  },
+  "49: Shivanasamudra Ward": {
+   "name": "Raghu",
+   "phone": "+919480688150"
+  },
+  "49: Uttarahalli": {
+   "name": "Venkat Ramana",
+   "phone": "+919480688184"
+  },
+  "4: Babusab Palya": {
+   "name": "Ramesh Horamavu",
+   "phone": "+919480688025"
+  },
+  "4: Nyayanga Badavane": {
+   "name": "",
+   "phone": "+919480688004"
+  },
+  "4: Parvathi Nagar": {
+   "name": "Swamy KS",
+   "phone": "+919480688041"
+  },
+  "4: Sampangirama Nagar": {
+   "name": "Chandhan",
+   "phone": "+919480688110"
+  },
+  "50: Dinnur": {
+   "name": "Madhav Rao",
+   "phone": "+919480688033"
+  },
+  "50: Gunjur": {
+   "name": "Nandish",
+   "phone": "+919480688149"
+  },
+  "50: JJR Nagara": {
+   "name": "Satish",
+   "phone": "+919480688136"
+  },
+  "50: Sadashiva Nagara": {
+   "name": "Harsha Nayak",
+   "phone": "+919480688035"
+  },
+  "50: Sarvabhouma Nagar": {
+   "name": "Venkat Malavaiya",
+   "phone": "+919480688197"
+  },
+  "51: Manorayanapalya": {
+   "name": "Gurusiddappa C Gokhale",
+   "phone": "+919480688022"
+  },
+  "51: Old Guddadahalli": {
+   "name": "Shreyas",
+   "phone": "+919480688135"
+  },
+  "51: Rajamahal": {
+   "name": "Harsha Nayak",
+   "phone": "+919480688035"
+  },
+  "51: Subramanyapura": {
+   "name": "Venkat Ramana",
+   "phone": "+919480688184"
+  },
+  "52: Padarayanapura": {
+   "name": "Shreyas",
+   "phone": "+919480688135"
+  },
+  "52: Talagattapura": {
+   "name": "Thimmaiya",
+   "phone": "+919480688198"
+  },
+  "52: Vishwanatha Nagenahalli": {
+   "name": "Gurusiddappa C Gokhale",
+   "phone": "+919480688022"
+  },
+  "53: Jaraganahalli": {
+   "name": "Narasimha Murthy",
+   "phone": "+919480688186"
+  },
+  "53: Malleshwaram": {
+   "name": "Narasimayya",
+   "phone": "+919480688065"
+  },
+  "53: R.T Nagar": {
+   "name": "Madhav Rao",
+   "phone": "+919480688033"
+  },
+  "53: Rayapuram": {
+   "name": "Giridhar",
+   "phone": "+919480688137"
+  },
+  "54: Binnypete": {
+   "name": "Chaitra",
+   "phone": "+919480688121"
+  },
+  "54: Gangenahalli": {
+   "name": "Somashekar Nitture",
+   "phone": "+919480688034"
+  },
+  "54: Kengal Hanumanthaiah South": {
+   "name": "Narasimha Murthy",
+   "phone": "+919480688186"
+  },
+  "54: Subedarpalya": {
+   "name": "Narasimayya",
+   "phone": "+919480688065"
+  },
+  "55: Bhuvaneshwari Nagar": {
+   "name": "Chaitra",
+   "phone": "+919480688121"
+  },
+  "55: Ganganagar": {
+   "name": "Mohan Kumar",
+   "phone": "+919480688020"
+  },
+  "55: Puttenahalli": {
+   "name": "Nandish",
+   "phone": "+919480688187"
+  },
+  "55: Subramanyanagara": {
+   "name": "Satish",
+   "phone": "+919480688066"
+  },
+  "56: Doresanipalya": {
+   "name": "Chethan K M",
+   "phone": "+919480688193"
+  },
+  "56: Gayathri Nagara": {
+   "name": "Satish",
+   "phone": "+919480688076"
+  },
+  "56: Gopalpura": {
+   "name": "Rakesh R",
+   "phone": "+919480688095"
+  },
+  "56: Hebbal": {
+   "name": "Shreyas",
+   "phone": "+919480688021"
+  },
+  "57: Bhoopasandra": {
+   "name": "Santhosh",
+   "phone": "+919480688019"
+  },
+  "57: Cottonpete": {
+   "name": "Rakesh R",
+   "phone": "+919480688095"
+  },
+  "57: Hulimavu": {
+   "name": "Chethan K M",
+   "phone": "+919480688193"
+  },
+  "57: Kuvempu Ward": {
+   "name": "Satish",
+   "phone": "+919480688076"
+  },
+  "58: Arakere": {
+   "name": "Chethan K M",
+   "phone": "+919480688193"
+  },
+  "58: Chickpete": {
+   "name": "Hemanth Gowda P",
+   "phone": "+919480688109"
+  },
+  "58: Dayanand Nagara": {
+   "name": "V M Patil",
+   "phone": "+919480688097"
+  },
+  "58: Nagashettyhalli": {
+   "name": "Surendra",
+   "phone": "+919480688018"
+  },
+  "59: Bandi Reddy Circle Ward": {
+   "name": "V M Patil",
+   "phone": "+919480688097"
+  },
+  "59: Geddalahalli": {
+   "name": "Surendra",
+   "phone": "+919480688018"
+  },
+  "59: Nehru Nagar": {
+   "name": "Rajshekhar Murthy",
+   "phone": "+919480688094"
+  },
+  "59: Vijaya Bank Layout": {
+   "name": "Chethan K M",
+   "phone": "+919480688193"
+  },
+  "5: Hoysala Nagara East": {
+   "name": "Ramesh Horamavu",
+   "phone": "+919480688025"
+  },
+  "5: Kane Muneshwara Ward": {
+   "name": "",
+   "phone": "+919480688181"
+  },
+  "5: Rajeshwarinagar": {
+   "name": "Swamy KS",
+   "phone": "+919480688041"
+  },
+  "5: Shivajinagar": {
+   "name": "Chandhan",
+   "phone": "+919480688110"
+  },
+  "5: Yelahanka Satellite Town": {
+   "name": "",
+   "phone": "+919480688004"
+  },
+  "60: Bilekahalli": {
+   "name": "",
+   "phone": "+919480688188"
+  },
+  "60: Prakash Nagara": {
+   "name": "Hithishini",
+   "phone": "+919480688098"
+  },
+  "60: Seshadripuram": {
+   "name": "Nandish",
+   "phone": "+919480688077"
+  },
+  "61: Da.Ra. Bendre Ward": {
+   "name": "VM Patil",
+   "phone": "+919480688108"
+  },
+  "61: Dattatreya Ward": {
+   "name": "Nandish",
+   "phone": "+919480688077"
+  },
+  "61: Kodi Chikkanahalli": {
+   "name": "",
+   "phone": "+919480688188"
+  },
+  "62: Devarachikkanahalli": {
+   "name": "Giridhar",
+   "phone": "+919480688189"
+  },
+  "62: Rama Mandira": {
+   "name": "VM Patil",
+   "phone": "+919480688108"
+  },
+  "62: Swatantra Palya Ward": {
+   "name": "Rakesh R",
+   "phone": "+919480688095"
+  },
+  "63: Bommanahalli": {
+   "name": "K P Umesh",
+   "phone": "+919480688175"
+  },
+  "63: Okalipuram": {
+   "name": "Triveni",
+   "phone": "+919480688096"
+  },
+  "64: Hongasandra": {
+   "name": "Giridhar",
+   "phone": "+919480688189"
+  },
+  "65: Abbigere": {
+   "name": "Krishna murthy",
+   "phone": "+919480688012"
+  },
+  "65: Garvebavi Palya": {
+   "name": "Raj gopal",
+   "phone": "+919480688190"
+  },
+  "65: Manjunath Nagara": {
+   "name": "Subash Patel",
+   "phone": "+919480688099"
+  },
+  "66: Kammagondanahalli": {
+   "name": "Krishna murthy",
+   "phone": "+919480688012"
+  },
+  "66: Sane Guruvana Halli": {
+   "name": "Pavan",
+   "phone": "+919480688100"
+  },
+  "66: Singasandra": {
+   "name": "Yuva Kumar",
+   "phone": "+919480688191"
+  },
+  "67: Bandepalya": {
+   "name": "Yuva Kumar",
+   "phone": "+919480688191"
+  },
+  "67: Basaveshwara Nagara": {
+   "name": "Pavan",
+   "phone": "+919480688100"
+  },
+  "67: Shettihalli": {
+   "name": "Krishna murthy",
+   "phone": "+919480688012"
+  },
+  "68: Kamakshipalya": {
+   "name": "Poojaraapa",
+   "phone": "+919480688101"
+  },
+  "68: Mallasandra": {
+   "name": "Krishna Murthy",
+   "phone": "+919480688013"
+  },
+  "68: Mangammana Palya": {
+   "name": "Raj gopal",
+   "phone": "+919480688190"
+  },
+  "69: Agrahara Dasarahalli": {
+   "name": "Arun Kumar",
+   "phone": "+919480688105"
+  },
+  "69: Bagalagunte": {
+   "name": "Venkatesh",
+   "phone": "+919480688014"
+  },
+  "69: Hosapalya": {
+   "name": "Raj gopal",
+   "phone": "+919480688190"
+  },
+  "6: Bharathi Nagar": {
+   "name": "Ranganath",
+   "phone": "+919480688092"
+  },
+  "6: Gowdanapalya": {
+   "name": "",
+   "phone": "+919480688182"
+  },
+  "6: Kalkere": {
+   "name": "Ramesh",
+   "phone": "+919480688026"
+  },
+  "6: Shivapura": {
+   "name": "Swamy KS",
+   "phone": "+919480688041"
+  },
+  "70: Dr Rajkumar Ward": {
+   "name": "G.Arun Kumar",
+   "phone": "+919480688106"
+  },
+  "70: Iblur": {
+   "name": "Ramegowda",
+   "phone": "+919480688174"
+  },
+  "70: Manjunatha Nagar": {
+   "name": "Venkatesh",
+   "phone": "+919480688014"
+  },
+  "71: Agara": {
+   "name": "Ramegowda",
+   "phone": "+919480688174"
+  },
+  "71: Nele Maheshwaramma Temple Ward": {
+   "name": "Venkateshappa",
+   "phone": "+919480688015"
+  },
+  "71: Thimmenahalli": {
+   "name": "Venkatesh",
+   "phone": "+919480688104"
+  },
+  "72: Dasarahalli": {
+   "name": "Venkateshappa",
+   "phone": "+919480688015"
+  },
+  "72: HSR Layout": {
+   "name": "Ramegowda",
+   "phone": "+919480688174"
+  },
+  "72: Kaveripura": {
+   "name": "Vijay Kumar",
+   "phone": "+919480688103"
+  },
+  "73: Dr. Vishnuvardhan Ward": {
+   "name": "Ramesh",
+   "phone": "+919480688125"
+  },
+  "74: Pattegar Palya": {
+   "name": "Vijay Kumar",
+   "phone": "+919480688103"
+  },
+  "75: Marenahalli West": {
+   "name": "Ramesh",
+   "phone": "+919480688125"
+  },
+  "76: Moodalapalya": {
+   "name": "TImmappa H",
+   "phone": "+919480688127"
+  },
+  "77: Maruthi Mandira Ward": {
+   "name": "Ravi Raj",
+   "phone": "+919480688126"
+  },
+  "78: Anubhava Nagara": {
+   "name": "TImmappa H",
+   "phone": "+919480688127"
+  },
+  "79: Nagarbhavi": {
+   "name": "Manje Gowda",
+   "phone": "+919480688131"
+  },
+  "7: Byrasandra": {
+   "name": "",
+   "phone": "+919480688168"
+  },
+  "7: K Chennasandra": {
+   "name": "Ramesh",
+   "phone": "+919480688026"
+  },
+  "7: K Kamaraj Ward": {
+   "name": "Manoj",
+   "phone": "+919480688090"
+  },
+  "7: Rajagopala Nagara": {
+   "name": "Avish",
+   "phone": "+919480688070"
+  },
+  "80: Chandra Layout": {
+   "name": "Manje Gowda",
+   "phone": "+919480688128"
+  },
+  "81: Nayanda Halli": {
+   "name": "Manje Gowda",
+   "phone": "+919480688131"
+  },
+  "82: Attigupe": {
+   "name": "",
+   "phone": "+919480688132"
+  },
+  "83: Hampi Nagar": {
+   "name": "",
+   "phone": "+919480688132"
+  },
+  "84: Hosahalli": {
+   "name": "",
+   "phone": "+919480688124"
+  },
+  "85: Adi Chunchanagiri Ward": {
+   "name": "",
+   "phone": "+919480688124"
+  },
+  "86: Vidyaranyanagara": {
+   "name": "",
+   "phone": "+919480688123"
+  },
+  "87: K.P Agrahara": {
+   "name": "",
+   "phone": "+919480688123"
+  },
+  "88: Sangolli Rayanna Ward": {
+   "name": "",
+   "phone": "+919480688122"
+  },
+  "89: Bapuji Nagara": {
+   "name": "",
+   "phone": "+919480688134"
+  },
+  "8: Anandapura": {
+   "name": "Jagadeesh",
+   "phone": "+919480688052"
+  },
+  "8: Halasuru": {
+   "name": "Manoj",
+   "phone": "+919480688090"
+  },
+  "8: Hegganahalli": {
+   "name": "Avish",
+   "phone": "+919480688070"
+  },
+  "8: Singapura": {
+   "name": "Amith",
+   "phone": "+919480688011"
+  },
+  "8: Tilak Nagara": {
+   "name": "",
+   "phone": "+919480688168"
+  },
+  "90: Krishnadevaraya ward": {
+   "name": "",
+   "phone": "+919480688133"
+  },
+  "91: Gali Anjaneya Temple Ward": {
+   "name": "",
+   "phone": "+919480688133"
+  },
+  "92: Muneshwara Block": {
+   "name": "",
+   "phone": "+919480688157"
+  },
+  "93: Avalahalli": {
+   "name": "",
+   "phone": "+919480688158"
+  },
+  "94: Deepanjali Nagara": {
+   "name": "",
+   "phone": "+919480688158"
+  },
+  "95: Swamy Vivekananda Ward": {
+   "name": "",
+   "phone": "+919480688162"
+  },
+  "96: Kathriguppe": {
+   "name": "",
+   "phone": "+919480688163"
+  },
+  "97: Srinivasa Nagara": {
+   "name": "",
+   "phone": "+919480688163"
+  },
+  "98: Ashoka Nagara": {
+   "name": "",
+   "phone": "+919480688164"
+  },
+  "99: T.R Shamanna Nagar": {
+   "name": "",
+   "phone": "+919480688155"
+  },
+  "9: Bhattarahalli": {
+   "name": "Jagadeesh",
+   "phone": "+919480688052"
+  },
+  "9: Hoysala Nagara Central": {
+   "name": "Shankarappa",
+   "phone": "+919480688079"
+  },
+  "9: Kuvempunagara": {
+   "name": "Amith",
+   "phone": "+919480688011"
+  },
+  "9: N.A.L Layout": {
+   "name": "",
+   "phone": "+919480688171"
+  },
+  "9: Srigandhanagar": {
+   "name": "Praveen kumar G",
+   "phone": "+919480688071"
+  }
+ }
+}

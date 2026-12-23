@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.1
+
+- Most wards now show their own ward engineer for roads, from [City Officials by Bengawalk](https://bengawalk.com/work/city-officials/). These details come from the wards before 2025, so they start as unverified.
+- The engineers shown before are now correctly called division engineers. Each looks after several wards.
+
 ## 0.7.0
 
 - Streetkeeper is now **Nammuru** (ನಮ್ಮೂರು, "our city"), with a new logo. Accounts, places and links stay the same.

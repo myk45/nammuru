@@ -8,6 +8,7 @@ try:
     ok("ward borders show before anything is tapped", a.page_until("__sk.map.querySourceFeatures('wards').length>0", 10))
     ok("every ward has its name", a.page("(()=>{const n=__sk.map.getSource('ward-names').serialize().data.features.map(f=>f.properties.name);return n.length>300&&n.every(x=>/^\\d+ \\S/.test(x))})()"))
     at = a.tap_road(); b.load(at)
+    ok("the ward has its own engineer, and at most three people are listed", "Ward engineer" in a.text() and "ivision engineer" in a.text() and len(badges(a)) == 3, a.text())
     ok("every contact starts unverified", len(badges(a)) >= 2 and set(badges(a)) == {"Unverified"}, badges(a)); ok("only an owner can edit", "Edit contact" not in a.text())
     b.press("Unverified"); time.sleep(.3); b.choose("Yes"); ok("a yes shows a check mark to others", a.until("document.querySelectorAll('.badge.yes svg').length===1"))
     b.press("Verified"); time.sleep(.3); b.choose("No"); ok("a changed answer replaces the first", a.until("!document.querySelector('.badge.yes')"))
