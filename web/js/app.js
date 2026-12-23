@@ -125,12 +125,12 @@ async function start() {
   if (TESTING) window.__sk = { map: raw, records, core, places, hidden, get sel() { return selected; }, get owned() { return owned; } };
   try { await places.loadCities(); } catch (e) { toast("Could not load city data. Check your connection.", true); }
   map.onMove(follow);
-  map.onPick(p => { $("results").hidden = true; if (p) go.select(p); else sheet.close(); });
+  map.onPick(p => { $("results").hidden = true; if (p) go.select(p); else sheet.close(); }, index => { $("results").hidden = true; if (drawn) go.ward(drawn, index); });
   await map.refresh();
   follow();
   if (link) await go.place(link);
   document.body.dataset.ready = "1";
 }
 // Another site must not show this one in a frame and trick people into tapping it.
-if (window.top !== window.self) document.body.replaceChildren(el("p", {}, "Open Streetkeeper in its own window."));
+if (window.top !== window.self) document.body.replaceChildren(el("p", {}, "Open Nammuru in its own window."));
 else start();

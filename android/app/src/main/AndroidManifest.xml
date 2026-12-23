@@ -6,7 +6,7 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <!-- Backups and phone-to-phone copies are off because app storage holds the user's secret key. -->
-    <application android:label="Streetkeeper" android:icon="@mipmap/ic_launcher" android:theme="@style/App"
+    <application android:label="Nammuru" android:icon="@mipmap/ic_launcher" android:theme="@style/App"
         android:allowBackup="false" android:dataExtractionRules="@xml/data_extraction_rules" android:hardwareAccelerated="true">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize"

@@ -1,4 +1,4 @@
-<!DOCTYPE html><meta charset="utf-8"><title>Streetkeeper core tests</title><pre id="out"></pre>
+<!DOCTYPE html><meta charset="utf-8"><title>Nammuru core tests</title><pre id="out"></pre>
 <script type="module">
 import * as Core from "../web/js/core.js?raw";
 import { asText, events, status } from "../web/js/report.js";
@@ -84,7 +84,8 @@ t("phone and email", () => { eq(["98000 00000", "+91 98000-00000", "1234 567", "
   const r = Core.parse(edit(A, T, { whatsapp: "javascript:1", email: "x@y.in?bcc=z" }), NOW, NS); eq([r.phone, r.whatsapp, r.email], ["+919811111111", "+919811111111", ""]); });
 t("ward score", () => { const W = evs => { const r = Core.area(run(evs), x => x, r => r.lat === 12.9, () => false, NOW); return [r.score && r.score.n, r.open, r.resolved, r.owned, r.places.length]; };
   eq(W([]), [null, 0, 0, 0, 0]); eq(W([ev(A, T, "own")]), [10, 0, 0, 1, 1]); eq(W([ev(A, T, "own"), ev(B, T, "own", { place: "way/2" }), pot(C, T, ID)]), [9, 1, 0, 2, 2]);
-  eq(W([pot(C, T, ID)]), [7, 1, 0, 0, 1]); eq(W([pot(C, T, ID), ev(C, T + 1, "fixed", { ref: ID })]), [10, 0, 1, 0, 1]); eq(W([ev(A, T, "release")]), [null, 0, 0, 0, 0]); });
+  eq(W([pot(C, T, ID)]), [null, 1, 0, 0, 1]); eq(W([pot(C, T, ID), ev(C, T + 1, "fixed", { ref: ID })]), [null, 0, 1, 0, 1]); eq(W([ev(A, T, "release")]), [null, 0, 0, 0, 0]); });
+t("a ward lists open issues, longest wait first", () => { const r = Core.area(run([pot(C, T, ID), pot(C, T - 9, ID2, ["Garbage"]), ev(C, T - 20, "update"), ev(C, T + 1, "fixed", { ref: ID })]), x => x, () => true, () => false, NOW); eq(r.issues.map(i => i.issues[0] || "Other"), ["Other", "Garbage"]); });
 t("inside a polygon", () => { const sq = [[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]], hole = [[4, 4], [6, 4], [6, 6], [4, 6], [4, 4]]; eq([[1, 1], [5, 5], [11, 1]].map(([x, y]) => Core.inside([[sq, hole]], x, y)), [true, false, false]); });
 const step = (by, at, c = {}, n = at) => ev(by, at, "step", { d: `${NS}:step:${ID}:${n}`, ref: ID, id: c.id, c: { how: "Called", who: "Ravi", result: "No answer", ...c } });
 const first = evs => Core.issues(run(evs), p => p === "way/1", () => false)[0];

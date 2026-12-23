@@ -181,7 +181,7 @@ export function placeScreen(p, go) {
     return { rows, relink };
   }
   function share() {
-    const url = SITE + `#${p.id}@${p.lat.toFixed(5)},${p.lon.toFixed(5)}`, text = `${p.title} on Streetkeeper`;
+    const url = SITE + `#${p.id}@${p.lat.toFixed(5)},${p.lon.toFixed(5)}`, text = `${p.title} on Nammuru`;
     if (BRIDGE) BRIDGE.share(text + "\n" + url);
     else if (navigator.share) navigator.share({ title: text, url }).catch(() => { /* dismissed */ });
     else copy(url, "Link copied.");
@@ -209,7 +209,7 @@ export function placeScreen(p, go) {
     const ws = ward && wardScore(p.city, p.ward);
     return [
       el("h1", {}, p.title),
-      ward && btn(`Ward ${ward.no}, ${ward.name}${ws.score ? `: ${ws.score.n}/10` : ""}`, "ward", () => go.ward(p.city, p.ward)),
+      ward && btn(`Ward ${ward.no}, ${ward.name}${ws.score ? `: ${ws.score.n}/10` : ": NA"}`, "ward", () => go.ward(p.city, p.ward)),
       open.length > 0 && el("p", { class: "status" }, "Status: " + [raised && `${plural(raised, "ticket")} raised`, waiting && `${waiting} reported, no ticket yet`].filter(Boolean).join(", ")),
       ownerBox(o, open),
       (o || open.length > 0) && el("h2", {}, open.length ? `Current issues (${open.length})` : "No current issues"),

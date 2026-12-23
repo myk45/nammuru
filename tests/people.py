@@ -5,7 +5,7 @@ heads = lambda x: x.js("return [...document.querySelectorAll('#body h2')].some(h
 def say(x, s): x.js("document.querySelector('#body textarea').value=arguments[0]", s); x.press("Send")
 try:
     at = a.tap_road(); title = a.js("return document.querySelector('h1').textContent")
-    a.press("Own this"); time.sleep(.3); ok("a new browser is asked first", "used Streetkeeper before" in a.box(), a.box()); a.choose("Cancel"); time.sleep(.5); ok("cancelling claims nothing", "No owner yet" in a.text())
+    a.press("Own this"); time.sleep(.3); ok("a new browser is asked first", "used Nammuru before" in a.box(), a.box()); a.choose("Cancel"); time.sleep(.5); ok("cancelling claims nothing", "No owner yet" in a.text())
     a.press("Own this"); time.sleep(.3); a.choose("I'm new"); ok("claimed", a.has("You own this")); a.wait("document.querySelector('dialog[open]')", 10); ok("the private link is offered once", "private link" in a.box()); time.sleep(.3); a.choose("Not now")
     ok("no Message button on my own place", "Message owner" not in a.text())
     a.me(); a.js("const i=document.querySelector('#body input');i.value='Asha of 8B';i.dispatchEvent(new Event('change'))")

@@ -25,5 +25,5 @@ export function asText(r, { title, where, link, now, name }) {
   const line = x => `- ${day(x.at)}: ${x.what}${x.late ? ` (added ${day(x.late)})` : ""}. By ${x.by}.${x.text ? "\n  " + x.text.replace(/\n+/g, "\n  ") : ""}`;
   return [`Issue report: ${kinds(r)}`, [title, where].filter(Boolean).join(", "), status(r, now), "", "History", ...events(r, name).map(line), "",
     r.img && "Photo: " + photoURL(r.img), `Location: https://www.google.com/maps?q=${r.lat.toFixed(5)},${r.lon.toFixed(5)}`, "Follow it: " + link, "",
-    `Report made on ${day(now)} with Streetkeeper. ${NOTICE}`].filter(l => l !== null && l !== false && l !== undefined).join("\n");
+    `Report made on ${day(now)} with Nammuru. ${NOTICE}`].filter(l => l !== null && l !== false && l !== undefined).join("\n");
 }

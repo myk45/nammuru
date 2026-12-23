@@ -66,7 +66,7 @@ export function issueScreen(p, id, go) {
       el("h2", {}, "History"),
       el("ol", { class: "history" }, events(r, name).map(row)),
       el("p", { class: "sub" }, NOTICE),
-      el("p", { class: "sub onlyprint" }, `Location: ${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}. ${link} Report made on ${day(now())} with Streetkeeper.`)];
+      el("p", { class: "sub onlyprint" }, `Location: ${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}. ${link} Report made on ${day(now())} with Nammuru.`)];
   }
   return { draw };
 }

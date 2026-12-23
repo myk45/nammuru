@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0
+
+- Streetkeeper is now **Nammuru** (ನಮ್ಮೂರು, "our city"), with a new logo. Accounts, places and links stay the same.
+- Tap a ward's name on the map to see its score and pending issues, longest wait first.
+- A ward where nobody owns a place shows **NA** instead of a score.
+
 ## 0.6.1
 
 - Ward borders are bright yellow with a dark edge, and always visible. The ward of the selected place is thicker and shaded. Ward names show when zoomed out.

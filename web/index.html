@@ -5,7 +5,7 @@
 <!-- If the page is ever tricked into loading foreign code, the browser refuses to run it. tests/shell.py checks that this matches js/config.js and js/core.js. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self' blob:; manifest-src 'self'; style-src 'self'; img-src 'self' data: blob: https://tiles.openfreemap.org https://blossom.primal.net https://nostr.download https://nostr.media https://cdn.nostrcheck.me https://files.sovbit.host; connect-src 'self' https://myk45.github.io https://tiles.openfreemap.org https://nominatim.openstreetmap.org https://overpass-api.de https://overpass.kumi.systems wss://relay.damus.io wss://nos.lol wss://relay.primal.net wss://nostr.mom https://blossom.primal.net https://nostr.download https://nostr.media https://cdn.nostrcheck.me https://files.sovbit.host; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Streetkeeper</title>
+<title>Nammuru</title>
 <meta name="description" content="Take charge of a road, park or lake in your city, and reach the people responsible for it.">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#14213d">
@@ -19,6 +19,7 @@
 <div id="map" aria-label="Map"></div>
 <header id="bar">
   <form id="search" role="search">
+    <img src="icon.svg" width="32" height="32" alt="Nammuru">
     <input id="q" type="search" placeholder="Search an area or road" aria-label="Search an area or road" autocomplete="off" enterkeyhint="search">
   </form>
   <button id="me" type="button">My places</button>

@@ -28,7 +28,7 @@ export async function enterKey() {
 /* A website cannot tell that an incognito window is the same device, so a new browser asks before starting over. */
 async function known() {
   if (!storage.get("new")) return true;
-  const a = await ask("Have you used Streetkeeper before?", "This device does not know you yet. That is normal in incognito, or after clearing data.",
+  const a = await ask("Have you used Nammuru before?", "This device does not know you yet. That is normal in incognito, or after clearing data.",
     [["I'm new here", "new", "main"], ["Use my account", "old"], ["Cancel", null]]);
   if (a === "old") return enterKey();
   if (a !== "new") return false;

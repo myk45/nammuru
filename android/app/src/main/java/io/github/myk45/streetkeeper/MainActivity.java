@@ -84,7 +84,7 @@ public class MainActivity extends Activity {
         }
         /* The WebView refuses clipboard access to the page. */
         @JavascriptInterface public void copy(String text) {
-            android.content.ClipData c = android.content.ClipData.newPlainText("Streetkeeper", text);
+            android.content.ClipData c = android.content.ClipData.newPlainText("Nammuru", text);
             android.os.PersistableBundle b = new android.os.PersistableBundle();
             b.putBoolean("android.content.extra.IS_SENSITIVE", true);   // hides the preview on Android 13+
             c.getDescription().setExtras(b);

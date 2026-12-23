@@ -1,4 +1,9 @@
+<!-- A map pin with the Kannada letter na, the first letter of Nammuru, in a ring the colour of ward borders. Same shapes as web/icon.svg. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#ffc914" android:pathData="M54,27c-12,0 -21,9 -21,21c0,16 21,34 21,34s21,-18 21,-34c0,-12 -9,-21 -21,-21z" />
-    <path android:fillColor="#14213d" android:pathData="M50,37h8l1,7h-10zM48,48h12l1.500,8h-15z" />
+    <!-- A little smaller than on the web, so round icons do not cut the ring. -->
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.88" android:scaleY="0.88">
+    <path android:strokeColor="#ffd400" android:strokeWidth="2.6" android:pathData="M35 83.5a19 5.5 0 1 0 38 0a19 5.5 0 1 0 -38 0z" />
+    <path android:fillColor="#ffffff" android:pathData="M35.430 59.560A23 23 0 1 1 72.570 59.560L56.360 81.770Q54 85 51.640 81.770Z" />
+    <path android:fillColor="#07633f" android:pathData="M59.83 61.09Q56.8 61.09 54.81 59.71Q52.82 58.33 50.87 55.8Q50.02 54.66 49.51 54.16Q48.99 53.66 48.38 53.66Q47.53 53.66 47.09 54.2Q46.65 54.73 46.65 55.54Q46.65 56.61 47.07 57.51Q47.5 58.41 48.22 59.56L43.36 61.55Q42.4 60.29 41.75 58.52Q41.1 56.76 41.1 55.34Q41.1 52.47 42.88 50.67Q44.66 48.87 48.15 48.87Q50.21 48.87 51.86 49.73Q53.51 50.6 55.27 52.93Q56.53 54.58 57.55 55.4Q58.56 56.23 59.79 56.23Q62.51 56.23 62.51 52.74Q62.51 50.02 60.71 47.8Q58.91 45.58 55.88 44.31H41.14V39.49H57.72Q59.79 39.49 60.63 39.34Q61.47 39.18 61.9 38.91Q62.39 38.61 62.55 38.19Q62.7 37.77 62.7 37.15Q62.7 36.08 62.16 35.09Q61.63 34.09 60.63 32.94L64.88 30.45Q66.72 32.75 67.39 34.51Q68.06 36.27 68.06 38.19Q68.06 39.07 67.74 40.27Q67.41 41.48 66.38 42.44Q65.69 43.05 64.92 43.4Q64.16 43.74 63.27 43.93Q65.65 45.73 66.87 47.95Q68.1 50.17 68.1 52.93Q68.1 57.03 65.97 59.06Q63.85 61.09 59.83 61.09Z" />
+    </group>
 </vector>

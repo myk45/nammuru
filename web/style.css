@@ -9,8 +9,8 @@ button{cursor:pointer}
 :focus-visible{outline:3px solid #2f6fed;outline-offset:2px}
 #map{position:absolute;inset:0}
 #bar{position:absolute;z-index:3;top:calc(12px + var(--top));left:12px;right:12px;display:flex;gap:8px;max-width:440px}
-#search{flex:1;min-width:0}
-#q{width:100%;height:48px;padding:0 14px;border:1px solid var(--edge);border-radius:10px;background:var(--paper)}
+#search{flex:1;min-width:0;position:relative}#search img{position:absolute;left:8px;top:8px}
+#q{width:100%;height:48px;padding:0 10px 0 48px;border:1px solid var(--edge);border-radius:10px;background:var(--paper)}
 #me{height:48px;padding:0 14px;border:0;border-radius:10px;background:var(--ink);color:#fff;font-weight:600;white-space:nowrap}
 #results{position:absolute;z-index:4;top:calc(66px + var(--top));left:12px;right:12px;max-width:440px;margin:0;padding:0;list-style:none;background:var(--paper);border:1px solid var(--line);border-radius:10px;overflow:auto;max-height:50vh}
 #results button{display:block;width:100%;padding:12px 14px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}
@@ -47,6 +47,7 @@ textarea{min-height:68px;resize:vertical}
 .score{display:grid;grid-template-columns:auto auto;align-items:baseline;min-width:84px;padding:8px 12px;border-radius:10px;color:#fff;text-align:center}
 .score b{font-size:30px;line-height:1;text-align:right}.score span{text-align:left;font-size:14px}
 .score em{grid-column:1/-1;font-style:normal;font-weight:600;font-size:14px}
+.score.na{display:block;background:var(--mute)}.score.na b{display:block;text-align:center}
 .score.good{background:var(--own)}.score.fair{background:var(--kerb);color:var(--ink)}.score.bad{background:var(--bad)}
 .issues{list-style:none;margin:0;padding:0}
 .issues li{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}

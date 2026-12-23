@@ -1,4 +1,8 @@
-# Streetkeeper
+<img src="web/icon.svg" width="96" alt="">
+
+# Nammuru
+
+**ನಮ್ಮೂರು: our city.** Formerly Streetkeeper.
 
 Take charge of a road, park, lake or bus stop in your city, and reach the people responsible for it.
 
@@ -28,7 +32,7 @@ This is a prototype, starting with Bengaluru.
 4. Once a complaint is filed with the city, tap **Ticket raised?** on the issue and add its number. Everyone then sees that status.
 5. When it is fixed, the owner, or whoever reported it, taps **Mark as resolved**.
 6. Tap **History** on an issue to log each call, message or visit and what came of it. Share the history as a report, or save it as a PDF.
-7. Tap the ward under a place's name to see its border, score and the places that need attention.
+7. Tap a ward's name on the map, or under a place's name, to see its border, score, pending issues and the places that need attention.
 8. Tap **Message owner** to write to the owner privately. Replies appear in **My places**.
 
 The Android app attaches the photo itself to WhatsApp and email. SMS and the web version send a link to it.
@@ -37,7 +41,7 @@ The Android app attaches the photo itself to WhatsApp and email. SMS and the web
 
 An owned place starts at 10. Each kind of open problem takes off 1 to 3 points, however many people report it, and one more point goes if any has waited over 30 days. 8 to 10 is good, 5 to 7 is fair, below 5 is bad. The weights are in `web/js/core.js`. A 10 means nobody has reported a problem, not that someone has inspected the road.
 
-A ward's score is the average over the places in it that people own or have reported on. A ward with none shows "Not enough reports yet", never a perfect score.
+A ward's score is the average over the places in it that people own or have reported on. A ward where nobody owns a place shows NA, never a perfect score.
 
 "Owning" a place is a volunteer promise to look after it. It gives no legal right over it.
 
@@ -72,7 +76,7 @@ There is no server. Claims and reports are small signed records on public [Nostr
 
 ### Moderation
 
-Anyone can **Hide** a report on their own device or **Flag** it. Flagged reports are listed at [moderate.html](https://myk45.github.io/streetkeeper/moderate.html). To hide one for everyone, including people using the Android app, add its id to `web/blocklist.json` and push. This hides it in Streetkeeper but does not delete it from the public hosts.
+Anyone can **Hide** a report on their own device or **Flag** it. Flagged reports are listed at [moderate.html](https://myk45.github.io/streetkeeper/moderate.html). To hide one for everyone, including people using the Android app, add its id to `web/blocklist.json` and push. This hides it in Nammuru but does not delete it from the public hosts.
 
 ## Add your city
 

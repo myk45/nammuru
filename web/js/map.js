@@ -7,6 +7,7 @@ import * as places from "./places.js";
 import * as storage from "./storage.js";
 
 export const MIN = 14;               // roads can be picked from this zoom on
+const NAMES = 12;                    // ward names show from this zoom on
 const REACH = 16;                    // how far from a road a tap still counts, in pixels
 const INK = "#14213d", KERB = "#ffc914", OWN = "#0b7a4b", FREE = "#f57c00", PICKED = "#2f6fed", PLAIN = "#7d8aa3", WARD = "#ffe600";
 const NOTHING = { type: "FeatureCollection", features: [] };
@@ -51,7 +52,7 @@ function addLayers() {
   add("dots", "circle", "dots", null, { "circle-radius": 6, "circle-color": colour, "circle-stroke-color": INK, "circle-stroke-width": 1.5 }, { maxzoom: MIN });
   // The font comes with the map style; the plain style used in tests has none.
   if (map.getStyle().glyphs) add("ward-names", "symbol", "ward-names", null, { "text-color": INK, "text-halo-color": "#fff", "text-halo-width": 2 },
-    { minzoom: 12, maxzoom: 15, layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Bold"], "text-size": 13, "text-max-width": 7 } });
+    { minzoom: NAMES, maxzoom: 15, layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Bold"], "text-size": 13, "text-max-width": 7 } });
 }
 
 /* ---------- drawing ---------- */
@@ -73,7 +74,7 @@ export function paint() {
   put("ward", pickedWard ? [wardFeature(pickedWard)] : []);
   hint();
 }
-const label = (w, name) => ({ type: "Feature", geometry: { type: "Point", coordinates: middle(w.polygons) }, properties: { name } });
+const label = (w, name) => ({ type: "Feature", geometry: { type: "Point", coordinates: middle(w.polygons) }, properties: { name, index: w.index } });
 /* nameOf: turns a ward into its label. */
 export function drawWards(list, nameOf) { put("wards", list.map(wardFeature)); put("ward-names", list.map(w => label(w, nameOf(w)))); }
 /* Highlight a place, a ward, both or neither. */
@@ -82,7 +83,7 @@ let quiet = false;
 export function hush(on) { quiet = on; hint(); }
 function hint(text) {
   const c = map.getCenter();
-  $("hint").textContent = text !== undefined ? text : quiet ? "" : zoom() < MIN ? "Zoom in to pick a road or park"
+  $("hint").textContent = text !== undefined ? text : quiet ? "" : zoom() < MIN ? (zoom() >= NAMES && places.cityAt(c.lng, c.lat) ? "Tap a ward name, or zoom in to pick a road" : "Zoom in to pick a road or park")
     : places.cityAt(c.lng, c.lat) ? "Tap a road, park, lake or bus stop" : "Tap a road or park. No officials listed here yet.";
 }
 
@@ -147,11 +148,12 @@ function pick(q) {
 }
 const nearest = (list, lon, lat) => { const q = map.project([lon, lat]); return list.sort((a, b) => distance(a, q) - distance(b, q))[0]; };
 
-/* f(place) for a tap on a place, f(null) for a tap on nothing. */
-export function onPick(f) {
+/* f(place) for a tap on a place, f(null) for a tap on nothing, onWard(index) for a tap on a ward's name. */
+export function onPick(f, onWard) {
   let taps = 0;
   map.on("click", async e => {
-    const my = ++taps;
+    const my = ++taps, ward = map.getLayer("ward-names") && map.queryRenderedFeatures(around(e.point, 4), { layers: ["ward-names"] })[0];
+    if (ward) return onWard(ward.properties.index);
     if (zoom() < MIN) {
       const d = map.queryRenderedFeatures(around(e.point, 12), { layers: ["dots"] })[0];
       map.easeTo({ center: d ? d.geometry.coordinates : e.lngLat, zoom: 16 });

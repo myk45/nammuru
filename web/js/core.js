@@ -169,7 +169,8 @@ function issuesOf(all, hidden) {
 export const openIssues = (store, same, hidden) => issues(store, same, hidden).filter(r => !r.fix);
 
 /* A whole ward: the average score of the places someone owns or has reported on.
-   With none there is no score, so a ward nobody looks after never appears perfect. */
+   While nobody owns anything there is no score, so a ward nobody looks after never appears perfect.
+   `issues` lists what is still open, longest wait first. */
 export function area(store, canonical, inside, hidden, now) {
   const groups = new Map();
   for (const r of store.values()) {
@@ -178,15 +179,17 @@ export function area(store, canonical, inside, hidden, now) {
     if (!groups.has(k)) groups.set(k, []);
     groups.get(k).push(r);
   }
-  const out = { places: [], open: 0, tickets: 0, resolved: 0, owned: 0, score: null };
+  const out = { places: [], issues: [], open: 0, tickets: 0, resolved: 0, owned: 0, score: null };
   for (const [id, all] of groups) {
     const list = issuesOf(all, hidden), open = list.filter(r => !r.fix), own = all.find(r => r.type === "own" && !hidden(r));
     if (!own && !list.length) continue;
     out.places.push({ id, at: open[0] || own || list[0], open: open.length, score: score(open, now).n });
+    out.issues.push(...open);
     out.open += open.length; out.tickets += open.filter(r => r.ticket).length; out.resolved += list.length - open.length; out.owned += own ? 1 : 0;
   }
   out.places.sort((a, b) => a.score - b.score || b.open - a.open);
-  if (out.places.length) { const n = Math.round(out.places.reduce((s, p) => s + p.score, 0) / out.places.length); out.score = { n, label: label(n) }; }
+  out.issues.sort((a, b) => a.at - b.at);
+  if (out.owned) { const n = Math.round(out.places.reduce((s, p) => s + p.score, 0) / out.places.length); out.score = { n, label: label(n) }; }
   return out;
 }
 /* Is this point inside a GeoJSON MultiPolygon? */

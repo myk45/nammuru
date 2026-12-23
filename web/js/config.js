@@ -1,5 +1,6 @@
 /* Settings shared by every page. The release version lives here; Gradle reads it too. */
-export const VERSION = "0.6.1";
+export const VERSION = "0.7.0";
+// The app's first name. Accounts, places and reports are stored under it, so it never changes.
 export const APP = "streetkeeper";
 // ?ns=... gives tests their own space, so they never touch real claims.
 const ns = new URLSearchParams(location.search).get("ns") || "";

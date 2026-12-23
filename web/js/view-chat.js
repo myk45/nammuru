@@ -42,6 +42,6 @@ export function chatScreen(peer, place, name, go) {
     draw() {
       setTimeout(update);            // after it is on the page, so it can scroll to the end
       return [heading, el("div", { class: "links" }, btn(title, "small quiet", () => go.place(place)), block),
-        list, box, el("div", { class: "row" }, send), el("p", { class: "sub" }, "Only the two of you can read this. They see it when they next open Streetkeeper.")];
+        list, box, el("div", { class: "row" }, send), el("p", { class: "sub" }, "Only the two of you can read this. They see it when they next open Nammuru.")];
     } };
 }
