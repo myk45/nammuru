@@ -32,6 +32,10 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22 }
-      - run: curl -fsSL https://ollama.com/install.sh | sh && ollama pull "$VISION_MODEL"
+      - run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          nohup ollama serve >/dev/null 2>&1 &      # the installer does not always start it; a second one just stops
+          timeout 60 sh -c 'until curl -fs http://127.0.0.1:11434/api/version; do sleep 1; done'
+          ollama pull "$VISION_MODEL" 2>&1 | tail -1
       - run: node tools/check_photos.mjs
         env: { CHECK_KEY: "${{ secrets.CHECK_KEY }}" }
