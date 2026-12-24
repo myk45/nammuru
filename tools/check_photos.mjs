@@ -61,16 +61,29 @@ const count = new Map(), turn = jobs.filter(j => { const n = (count.get(j.target
 console.log(`${jobs.length} photos waiting, checking ${turn.length}`);
 
 /* ---------- checking ---------- */
+/* Some hosts forward to their own storage address. Following that anywhere would let a host point us at this computer's own network. */
+async function open(address) {
+  const site = h => h.split(".").slice(-2).join("."), home = site(new URL(address).hostname);
+  for (let hop = 0; hop < 3; hop++) {
+    const r = await fetch(address, { signal: AbortSignal.timeout(WAIT), redirect: "manual" });
+    if (r.status < 300 || r.status > 399) return r;
+    const to = new URL(r.headers.get("location"), address);
+    if (to.protocol !== "https:" || to.port || site(to.hostname) !== home) throw new Error("forwarded to " + to.hostname);
+    address = to.href;
+  }
+  throw new Error("forwarded too often");
+}
 async function photo(img) {
   for (let i = 0; i < img.at.length; i++) try {
-    const r = await fetch(photoURL(img, i), { signal: AbortSignal.timeout(WAIT), redirect: "error" });
-    if (!r.ok) continue;
+    const r = await open(photoURL(img, i));
+    if (!r.ok) throw new Error("answered " + r.status);
     const parts = []; let size = 0;
     for await (const part of r.body) { size += part.length; if (size > BIGGEST) throw new Error("too big"); parts.push(part); }
     const b = Buffer.concat(parts);
     // The address is the photo's fingerprint, so a host cannot swap it. Only JPEG goes to the model: the app sends nothing else.
     if (createHash("sha256").update(b).digest("hex") === img.sha && b[0] === 0xff && b[1] === 0xd8) return b;
-  } catch { /* try the other copy */ }
+    throw new Error("not the photo that was sent");
+  } catch (e) { console.log(`  ${img.at[i]}: ${JSON.stringify(e.message).slice(0, 100)}`); }      // try the other copy
   return null;
 }
 // The same file used earlier by someone else, or for another place, proves nothing here.
