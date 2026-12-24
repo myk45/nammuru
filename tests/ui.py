@@ -81,13 +81,21 @@ class App(FF):
     def key(self): return self.page("localStorage['sk.key']")
     def link(self): return self.page("location.origin+location.pathname+location.search+'#me='+NostrTools.nip19.nsecEncode(Uint8Array.from(localStorage['sk.key'].match(/../g),x=>parseInt(x,16)))")
     def auto_name(self): return self.page("__sk.core.autoName(NostrTools.getPublicKey(Uint8Array.from(localStorage['sk.key'].match(/../g),x=>parseInt(x,16))))")
-    def photo(self, path, inside="#body"):
-        f = self.cmd("WebDriver:FindElement", {"using": "css selector", "value": inside + " input[type=file]"})["value"]
-        self.cmd("WebDriver:ElementSendKeys", {"id": list(f.values())[0], "text": os.path.realpath(path)})
+    def photo(self, path, inside="#body", t=30):
+        """Choose a photo. The screen may redraw between finding the field and using it, so try again if it was replaced."""
+        end = time.time() + t
+        while True:
+            try:
+                f = self.cmd("WebDriver:FindElement", {"using": "css selector", "value": inside + " input[type=file]"})["value"]
+                return self.cmd("WebDriver:ElementSendKeys", {"id": list(f.values())[0], "text": os.path.realpath(path)})
+            except RuntimeError as e:
+                if time.time() > end or not any(x in str(e) for x in ("Unable to locate", "stale")): raise
+                time.sleep(.25)
     def report(self, *problems):
         """Report problems with a photo, which every report needs."""
         for x in problems: self.press(x)
-        if not self.js("return !!document.querySelector('#body input[type=file]')"): self.press("Remove"); time.sleep(.3)   # the photo of the last report
+        # The photo of the last report goes away once it is saved. If one is still there after that, take it off.
+        if not self.until("document.querySelector('#body input[type=file]')", 3): self.press("Remove")
         self.photo(PHOTO); self.press("Report issue")
     def resolve(self, **k):
         """Mark an issue as fixed, with a photo of the fix."""
