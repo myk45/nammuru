@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.1
+
+- **Photo checking is switched off for now**, because checks did not start on their own and photos stayed on "Processing photo". A photo is still needed to report a problem and to mark one as resolved. Follow it in [#7](https://github.com/myk45/nammuru/issues/7).
+- Marking a problem as resolved closes it at once again, for the owner and for whoever reported it.
+
 ## 0.12.0
 
 - **Fresh start.** All earlier accounts, places, reports, messages and photos are gone from the app. When you open this version, your device gets a new account, and what your old one posted is deleted from the public relays and photo hosts.

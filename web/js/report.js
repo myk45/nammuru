@@ -1,4 +1,5 @@
 /* The history of one issue, as events in order and as plain text to send. Pure apart from the local time zone. */
+import { PHOTO_CHECK } from "./flags.js";
 import { needsPhoto, photoURL } from "./core.js";
 
 const DAY = 86400;
@@ -6,7 +7,7 @@ export const day = t => new Date(t * 1000).toLocaleDateString("en-IN", { day: "n
 export const kinds = r => r.issues.join(", ") || "Other";
 const count = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
 /* What the photo check said about a report or a fix. Nothing for those from before photos were checked. */
-export const checked = r => !needsPhoto(r) ? "" : { yes: "Photo verified", no: "Photo doesn't match", unsure: "Photo unclear" }[r.check] || "Processing photo";
+export const checked = r => !PHOTO_CHECK || !needsPhoto(r) ? "" : { yes: "Photo verified", no: "Photo doesn't match", unsure: "Photo unclear" }[r.check] || "Processing photo";
 /* r: an issue from core.issues(). Returns [{ at, what, text, by, step }], oldest first.
    name: turns a record into its author's name. */
 export function events(r, name) {

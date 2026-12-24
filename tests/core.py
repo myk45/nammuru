@@ -1,5 +1,6 @@
 """The rules in web/js/core.js."""
-import sys
+import os, sys
+os.environ["PHOTO_CHECK"] = "true"      # its rules are tested even while it is switched off
 from ui import ROOT
 from ff import FF
 b = FF()

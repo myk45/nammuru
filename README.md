@@ -35,10 +35,9 @@ This is a prototype, starting with Bengaluru.
 3. Pick a problem and add a photo, which every report needs. Report it publicly, then call, WhatsApp, SMS or email the engineer or MLA. The message is written for you.
 4. Once a complaint is filed with the city, tap **Ticket raised?** on the issue and add its number. Everyone then sees that status.
 5. When it is fixed, the owner, or whoever reported it, taps **Mark as resolved** and adds a photo of the same spot.
-6. Each photo is checked by a vision model and marked **Photo verified**, **Photo doesn't match** or **Photo unclear**. Until then it shows **Processing photo**.
-7. Tap **History** on an issue to log each call, message or visit and what came of it. Share the history as a report, or save it as a PDF.
-8. Tap a ward's name on the map, or under a place's name, to see its border, score, pending issues and the places that need attention.
-9. Tap **Message owner** to write to the owner privately. Replies appear in **My places**.
+6. Tap **History** on an issue to log each call, message or visit and what came of it. Share the history as a report, or save it as a PDF.
+7. Tap a ward's name on the map, or under a place's name, to see its border, score, pending issues and the places that need attention.
+8. Tap **Message owner** to write to the owner privately. Replies appear in **My places**.
 
 The Android app attaches the photo itself to WhatsApp and email. SMS and the web version send a link to it.
 
@@ -86,7 +85,7 @@ There is no server. Claims and reports are small signed records on public [Nostr
 - A new device asks whether you already have an account before it starts one. This prevents accidental second accounts. It cannot stop someone who makes several on purpose.
 - Messages to owners are encrypted (NIP-44), so only the two of you can read them. Others can see that two accounts wrote to each other, and when. There are no phone notifications; messages show when the app is open.
 - The first claim wins. Timestamps are set by the claimant's device, so a modified client could backdate a claim. Other people's reports can be resolved only by whoever owned the place at that time. Stronger claim checks and a server of our own are needed before a wide launch.
-- A small job on GitHub's machines reads new photos from the public hosts, asks an open vision model running there whether they show the problem or the fix, and publishes a signed answer. An answer usually takes some minutes, and can take hours when GitHub is busy. The model can be wrong, and it cannot tell an old, copied or generated photo from a real one. See [#6](https://github.com/myk45/nammuru/issues/6).
+- Photos are not checked, so a report or a fix can show the wrong thing. An automatic check is built but switched off, see [#7](https://github.com/myk45/nammuru/issues/7).
 - The app contacts OpenFreeMap (map tiles), Nominatim (search), Overpass (taps outside Bengaluru), the relays and the photo hosts.
 
 ### Moderation
@@ -119,6 +118,8 @@ Rebuild the Bengaluru pack by saving three files to `cache/`: `works_list.json` 
 Release signing reads `~/.config/streetkeeper/keystore.properties` (`storeFile`, `password`, `alias`).
 
 ### Photo checks
+
+Switched off for now with `PHOTO_CHECK` in `web/js/flags.js`, see [#7](https://github.com/myk45/nammuru/issues/7).
 
 [Check photos](.github/workflows/check-photos.yml) runs `tools/check_photos.mjs`, which does one round of checks. `tools/judge.mjs` holds the questions for the model, which runs in [Ollama](https://ollama.com). It uses GitHub's own machines: never attach a private computer to this public repo as a runner, because a pull request could then run code on it.
 

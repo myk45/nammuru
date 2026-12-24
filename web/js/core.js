@@ -1,4 +1,6 @@
 /* Pure rules: no DOM, no network, no storage. Covered by tests/test.html. */
+import { PHOTO_CHECK } from "./flags.js";
+
 export const KIND = 30078;            // NIP-78 application data
 export const MAX = 500;
 // Photos may only come from these hosts, so a post cannot point phones at a tracker.
@@ -159,9 +161,9 @@ function issuesOf(all, hidden) {
   const owner = slots.filter(r => r.type === "own").reduce((a, b) => !a || earlier(b, a) ? b : a, null);
   const owned = f => owner && owner.at <= f.at ? f.by === owner.by : slots.some(s => s.by === f.by && s.terms.some(([from, to]) => from <= f.at && f.at <= to));
   const may = (f, r) => f.by === r.by || owned(f);
-  const checks = new Map(all.filter(c => c.type === "check").map(c => [c.ref, c.verdict])), check = r => checks.get(r.id) || "";
+  const checks = new Map(all.filter(c => PHOTO_CHECK && c.type === "check").map(c => [c.ref, c.verdict])), check = r => checks.get(r.id) || "";
   // The date of a fix comes from the sender's device, so the date of the report decides as well.
-  const counts = (f, r) => !(needsPhoto(f) || needsPhoto(r)) || (!!f.img && (check(f) === "yes" || (check(f) !== "no" && owned(f))));
+  const counts = (f, r) => !(needsPhoto(f) || needsPhoto(r)) || (!!f.img && (!PHOTO_CHECK || check(f) === "yes" || (check(f) !== "no" && owned(f))));
   const fixes = r => {
     const list = all.filter(f => f.type === "fixed" && f.ref === r.id && may(f, r) && !hidden(f)).sort((a, b) => b.at - a.at).map(f => ({ ...f, check: check(f) }));
     const fix = list.find(f => counts(f, r)) || null;

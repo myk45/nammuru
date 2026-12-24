@@ -7,6 +7,7 @@ import { icon } from "./icons.js";
 import { displayName, hidden, hide, records } from "./store.js";
 import { base64, erase, shrink, upload } from "./photos.js";
 import { photoButtons } from "./camera.js";
+import { PHOTO_CHECK } from "./flags.js";
 import { askFix, photoBadge } from "./proof.js";
 import { kinds } from "./report.js";
 import { gated } from "./gate.js";
@@ -61,7 +62,7 @@ export function placeScreen(p, go) {
       mine && r.claim && r.claim.check !== "no" ? saves(btn("Confirm the fix", "small"), () => net.resolve(p, r, r.claim.img), "Marked as resolved.") : "",
       act(btn("Mark as resolved", "small"), async () => {
         const img = await askFix(r);
-        if (img && await gated(() => net.resolve(p, r, img))) toast(mine ? "Marked as resolved." : "Sent. It closes once the photo is checked or the owner confirms.");
+        if (img && await gated(() => net.resolve(p, r, img))) toast(mine || !PHOTO_CHECK ? "Marked as resolved." : "Sent. It closes once the photo is checked or the owner confirms.");
       }),
       act(btn(r.ticket ? "Edit ticket" : "Ticket raised?", "small"), async () => {
         const got = await askText("Ticket raised", "Add this once a complaint is filed with the city. The number is optional and public.",

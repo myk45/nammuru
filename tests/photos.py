@@ -1,4 +1,6 @@
 """Every report and fix needs a photo, and what the photo check says is shown. The test plays the checker: its key is known here."""
+import os
+os.environ["PHOTO_CHECK"] = "true"      # test the check even while it is switched off
 from ui import *
 a, b = people({}, {"size": PHONE})
 def verdict(x, kind, answer, key="0" * 63 + "1"):

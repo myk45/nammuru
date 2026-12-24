@@ -5,8 +5,14 @@ import { createHash } from "node:crypto";
 import { appendFileSync, readFileSync } from "node:fs";
 import vm from "node:vm";
 import { CHECKER, KIND, add, geohash, issues, needsPhoto, parse, photoURL } from "../web/js/core.js";
+import { PHOTO_CHECK } from "../web/js/flags.js";
 import * as judge from "./judge.mjs";
 
+if (!PHOTO_CHECK) {
+  console.log("Photo checking is switched off in web/js/flags.js.");
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, "waiting=0\n");
+  process.exit(0);
+}
 const file = p => readFileSync(new URL("../" + p, import.meta.url), "utf8");
 const N = vm.runInThisContext(file("web/vendor/nostr.bundle.js") + "\n;NostrTools");
 const relays = JSON.parse(file("web/js/config.js").match(/RELAYS = (\[.*?\])/)[1]), test = process.env.NS_SUFFIX || "", ns = "streetkeeper" + (test ? "-" + test : "");

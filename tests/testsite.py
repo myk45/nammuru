@@ -38,6 +38,7 @@ def start(port=0):
     s.rules = {
         "/web/index.html": [csp], "/web/moderate.html": [csp],
         "/web/js/config.js": [(r"RELAYS = \[.*?\]", "RELAYS = " + json.dumps(urls)), (r'MAP_STYLE = ".*?"', 'MAP_STYLE = "/tests/fixtures/style.json"')],
+        "/web/js/flags.js": [(r"PHOTO_CHECK = \w+", "PHOTO_CHECK = " + os.environ.get("PHOTO_CHECK", "false"))],
         "/web/js/core.js": [(r'PHOTO_SCHEME = ".*?"', 'PHOTO_SCHEME = "http://"'), (r"HOSTS = \[.*?\]", f'HOSTS = ["{here}"]'),
             (r"LAUNCH = \d+", "LAUNCH = 1797984000"), (r"PHOTO_FROM = \d+", "PHOTO_FROM = 1798000000"), (r'CHECKER = ".*?"', f'CHECKER = "{CHECKER}"')]}
     threading.Thread(target=s.serve_forever, daemon=True).start()
