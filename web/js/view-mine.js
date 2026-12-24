@@ -8,6 +8,8 @@ import { become, copyLink, enterKey } from "./gate.js";
 import * as messages from "./messages.js";
 import * as places from "./places.js";
 import * as storage from "./storage.js";
+import * as game from "./game.js";
+import * as sheet from "./sheet.js";
 
 const NAME_MAX = 30;
 export function mineScreen(go) {
@@ -39,6 +41,9 @@ export function mineScreen(go) {
       el("p", { class: "sub" }, "There is no signup, so a new or incognito browser cannot know you. Save your private link and open it there to continue as yourself. Anyone who has it can act as you."),
       el("div", { class: "row" }, btn("Copy my private link", "", copyLink), btn("Use my account", "", enterKey)),
       ...(old.length ? [el("h2", {}, "Earlier accounts on this device"), el("div", { class: "row" }, old.map(k => btn("Switch to " + displayName(publicKey(k), ""), "", () => become(k))))] : []),
+      el("h2", {}, "Game mode (experimental)"),
+      el("p", { class: "sub" }, "Open problems become monsters on the map. Only a real fix defeats one."),
+      el("div", { class: "row" }, btn(game.on() ? "Turn off game mode" : "Turn on game mode", "", () => { if (!game.on()) sheet.close(); game.set(!game.on()); sheet.redraw(); })),
       el("h2", {}, "About"),
       el("p", { class: "sub" }, "Owning a place here is a volunteer promise, not a legal right. Claims, reports and photos are public. Messages are encrypted, though others can see that two accounts wrote to each other. All of it is kept on open Nostr relays and photo hosts, so do not post private details."),
       el("p", { class: "sub" }, "Road and division engineers are taken from public works on ", ext("https://gba.karnataka.gov.in/unified-gis-platform/map", "GBA Naksha"),

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.0
+
+- **Game mode (experimental)**: open problems become monsters on the map. The longer a problem waits, the bigger its monster grows. A ticket or a logged call hurts it, and only a real fix defeats it, with a road roller.
+- Three practice monsters show how it works. They exist only on your screen and are never reported.
+- On the website it is off unless you open https://myk45.github.io/nammuru/?game=1 or turn it on in **My places**. In this Android app it is on, and **Exit game** turns it off.
+
 ## 0.10.1
 
 - The experimental fun mode from 0.10.0 is removed for now. Everything else works as in 0.9.0, including **Wrong contact?** reports.

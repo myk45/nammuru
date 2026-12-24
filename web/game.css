@@ -1,0 +1,16 @@
+/* Game mode (experimental). See js/game.js. */
+#game{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#hunt{position:absolute;z-index:2;top:calc(70px + var(--top));left:12px;display:flex;gap:6px}
+#hunt button{height:44px;padding:0 14px;border-radius:22px;border:2px solid var(--ink);font-size:14px;font-weight:700}
+#hunt .next{background:var(--kerb)}
+#hunt .exit{background:var(--paper)}
+#foe{position:absolute;z-index:4;left:12px;right:12px;bottom:calc(16px + var(--bottom));max-width:440px;padding:14px 16px;border:2px solid var(--ink);border-radius:14px;background:var(--paper)}
+#foe h2{margin:0 40px 2px 0;font-size:20px}
+#foe .row{margin-top:10px}
+#foe .life{height:12px;border:2px solid var(--ink);border-radius:6px;overflow:hidden;margin:8px 0}
+#foe .life i{display:block;height:100%;background:var(--bad);transition:width .35s}
+#foe .shut{position:absolute;top:4px;right:4px;width:44px;height:44px;border:0;background:none;font-size:26px;line-height:1;color:var(--mute)}
+@media print{#hunt,#foe{display:none}}
+/* While a road is open on a phone, the strip of map above it belongs to the fight. */
+@media(max-width:759px){body:has(#sheet:not([hidden])) #hunt{display:none}}
+body:has(#hunt) #toast{top:auto;bottom:calc(24px + var(--bottom))}
