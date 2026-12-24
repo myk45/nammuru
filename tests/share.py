@@ -21,7 +21,7 @@ try:
     a.press("Report issue"); ok("the report reaches the owner", b.has("Current issues (1)") and "Pothole, Garbage" in b.text()); ok("the score falls to 5", b.score() == "5", b.score())
     b.js("document.querySelector('.thumb').scrollIntoView({block:'center'})"); ok("the owner sees the photo", b.until("document.querySelector('.thumb img').naturalWidth>0"))
     photo = b.js("return document.querySelector('.thumb img').src")
-    status = "const d=arguments[1];fetch(arguments[0],{cache:'no-store'}).then(r=>d(r.status),()=>d(0))"
+    status = "const d=arguments[1],i=new Image();i.referrerPolicy='no-referrer';i.onload=()=>d(200);i.onerror=()=>d(0);i.src=arguments[0]+'?fresh='+Date.now()"      # as the app shows it, past the browser's own copy
     a.press("Remove"); time.sleep(2); ok("removing the draft photo keeps the published one", a.cmd("WebDriver:ExecuteAsyncScript", {"script": status, "args": [photo], "sandbox": None})["value"] == 200)
     ok("status says reported", "Status: 1 reported, no ticket yet" in b.text(), b.text()[:200])
     b.press("Ticket raised?"); b.fill("GBA-4471"); time.sleep(.3); b.choose("Save"); ok("the ticket number reaches the reporter", a.has("Ticket raised: GBA-4471") and "Status: 1 ticket raised" in a.text()); b.shoot("s_ticket")
