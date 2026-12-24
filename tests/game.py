@@ -1,6 +1,7 @@
 """Game mode: off unless asked for, a practice round from start to end, and real problems as monsters."""
 import json
 from ui import *
+os.environ["FF_CALM"] = "1"          # battery saver asks for less motion, and once froze the whole game
 a, b = people({"size": PHONE}, {})
 foes = lambda x: json.loads(x.page("JSON.stringify(__sk.foes())"))
 hud = lambda x: x.js("const h=document.querySelector('#hunt .next');return h?h.textContent:''")
@@ -12,10 +13,11 @@ try:
     ok("off by default", not a.js("return document.querySelector('#game,#hunt')")); a.tap_road(); ok("and roads open as before", a.has("Contact"))
     a.js("history.replaceState(null,'',location.pathname+location.search+'&game=1')"); a.js("location.reload()"); time.sleep(1); a.wait("document.body.dataset.ready==='1'", 45); watch(a)
     ok("a link starts it, with practice monsters", len([f for f in foes(a) if not f["real"]]) == 3, foes(a)); a.js("document.getElementById('close').click()"); time.sleep(1.6); ok("and says so", "3 monsters here" in hud(a), hud(a)); a.shoot("g_start")
+    drawn = lambda: a.js("return document.getElementById('game').toDataURL()"); one = drawn(); time.sleep(.3); two = drawn(); time.sleep(.3); ok("they move even where animations are turned off", a.js("return matchMedia('(prefers-reduced-motion: reduce)').matches") and len({one, two, drawn()}) == 3)
     for n in range(3):
         f = next(f for f in foes(a) if not f["real"] and not f["rolling"]); fight(a, f); ok(f"practice monster {n + 1} can be tapped", "Practice" in card(a), card(a))
         if n == 0: time.sleep(.3); a.shoot("g_card")
-        a.press("Call the engineer", "#foe"); a.shoot("g_hit%d" % n); a.press("Raise a ticket", "#foe"); a.press("Follow up", "#foe"); a.press("The city fixed it", "#foe"); time.sleep(1.05); a.shoot("g_roll%d" % n); time.sleep(.5); a.shoot("g_flat%d" % n); time.sleep(3.4)
+        a.press("Call the engineer", "#foe"); a.shoot("g_hit%d" % n); a.press("Raise a ticket", "#foe"); a.press("Follow up", "#foe"); a.press("The city fixed it", "#foe"); one = drawn(); time.sleep(.5); ok("the roller drives in", one != drawn() and any(f["rolling"] for f in foes(a))); time.sleep(.4); a.shoot("g_roll%d" % n); time.sleep(.5); a.shoot("g_flat%d" % n); time.sleep(3.4)
     ok("the round ends", "All three are gone" in card(a), card(a)); a.shoot("g_end"); ok("nothing was reported", a.page("__sk.records.size") == 0, a.page("__sk.records.size")); a.press("Got it", "#foe")
     at = a.tap_road(); a.press("Own this"); a.has("You own this"); b.load(at); b.press("Garbage"); b.press("Report issue"); a.has("Current issues (1)"); time.sleep(1); real = [f for f in foes(a) if f["real"]]
     ok("a real report becomes a monster", len(real) == 1 and real[0]["kind"] == "rat" and real[0]["hp"] == 10, foes(a)); a.shoot("g_real")

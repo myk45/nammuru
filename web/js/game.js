@@ -16,6 +16,7 @@ const KINDS = { pothole: "Potholasura", rat: "Kachra Rat", ghost: "Andhera Ghost
 const KIND = { Garbage: "rat", Sewage: "rat", "Open drain": "rat", Waterlogging: "rat", Toilet: "rat", Streetlight: "ghost", Lighting: "ghost" };
 const MOVES = [["Call the engineer", 3, "Called!"], ["Raise a ticket", 3, "Ticket!"], ["Follow up", 3, "Again!"]];
 const now = () => Date.now() / 1000;
+// Phones also ask for this in battery saver, so the game still moves then, only without the shaking.
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 
 let running = false, go = null, foes = new Map(), bits = [], words = [], canvas, g, hud, card, target = null, last = 0;
@@ -173,7 +174,7 @@ function along(f, d) {
 }
 function say(f, text) { if (f.seen) words.push({ x: f.seen.x, y: f.seen.y - SIZE * 2, text, t: performance.now() }); }
 function burst(f, colour, n) {
-  if (still.matches || !f.seen) return;
+  if (!f.seen) return;
   for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = 1 + Math.random() * 3; bits.push({ x: f.seen.x, y: f.seen.y - SIZE * 0.6, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1.5, r: 2 + Math.random() * 3, colour, life: 1 }); }
 }
 
@@ -212,14 +213,16 @@ function dot(x, y, r, colour) { g.fillStyle = colour; g.beginPath(); g.arc(x, y,
 function shape(fill, draw, line = 2.5) { g.beginPath(); draw(); if (fill) { g.fillStyle = fill; g.fill(); } if (line) { g.lineWidth = line; g.strokeStyle = INK; g.stroke(); } }
 const pop = x => x <= 0 ? 0 : x >= 1 ? 1 : 1 + 2.7 * (x - 1) ** 3 + 1.7 * (x - 1) ** 2;      // overshoots a little, then settles
 function monster(f, t) {
-  const weeks = Math.min(10, Math.max(0, (now() - f.at) / WEEK)), calm = still.matches, born = calm ? 1 : pop((t - f.born) / 450);
+  const weeks = Math.min(10, Math.max(0, (now() - f.at) / WEEK)), born = pop((t - f.born) / 450);
   if (born <= 0) return;
-  const k = born * (1 + weeks * 0.05) * (map.zoom() < 14 ? 0.6 : 1), hurt = Math.max(0, 1 - (t - f.hurt) / 500), beat = calm ? 0 : Math.sin(t / 260 + f.lon * 1e5);
-  let tall = 1 + beat * 0.05, wide = 1 - beat * 0.05;
+  const k = born * (1 + weeks * 0.05) * (map.zoom() < 14 ? 0.6 : 1), hurt = Math.max(0, 1 - (t - f.hurt) / 500), beat = Math.sin(t / 260 + f.lon * 1e5);
+  // Every couple of seconds it jumps, each monster at its own moment.
+  const hop = f.flat ? 0 : Math.max(0, Math.sin(((t + Math.abs(f.lat * 1e7)) % 2100) / 450 * Math.PI)) * (((t + Math.abs(f.lat * 1e7)) % 2100) < 450 ? 20 : 0);
+  let tall = 1 + beat * 0.09 + hop * 0.006, wide = 1 - beat * 0.09;
   if (f.flat) { const d = (t - f.flat) / 1000; if (d > 1.6) return; tall = 0.12; wide = 1.5; g.globalAlpha = Math.max(0, Math.min(1, 1.6 - d)); }
-  g.save(); g.translate(f.seen.x + (hurt && !calm ? Math.sin(t / 18) * 7 * hurt : 0), f.seen.y);
+  g.save(); g.translate(f.seen.x + (hurt && !still.matches ? Math.sin(t / 18) * 7 * hurt : 0), f.seen.y);
   g.fillStyle = "#14213d44"; g.beginPath(); g.ellipse(0, 0, SIZE * 0.8 * k, SIZE * 0.26 * k, 0, 0, 7); g.fill();
-  g.scale(k * wide, k * tall);
+  g.translate(0, -hop * k); g.rotate(f.flat ? 0 : Math.sin(t / 520 + f.lat * 1e5) * 0.09); g.scale(k * wide, k * tall);
   ({ pothole, rat, ghost })[f.kind](beat, t);
   face(f.kind, weeks, hurt, (t + f.lat * 1e6) % 3400 < 130);
   g.restore(); g.globalAlpha = 1;
@@ -260,7 +263,7 @@ function face(kind, weeks, hurt, blink) {
   if (!hurt) for (const s of [-1, 1]) shape("#fff", () => { g.moveTo(s * 6, y + 10); g.lineTo(s * 4.5, y + 15); g.lineTo(s * 2.5, y + 9.5); g.closePath(); }, 1);
 }
 function roller(f, t) {
-  const p = still.matches ? 1 : (t - f.roll) / ROLL, d = -REACH + Math.min(1, p) * REACH * 2, c = along(f, d + f.off);
+  const p = (t - f.roll) / ROLL, d = -REACH + Math.min(1, p) * REACH * 2, c = along(f, d + f.off);
   // Fresh asphalt behind it, fading once it has gone.
   g.globalAlpha = p < 1 ? 0.85 : Math.max(0, 0.85 * (1.6 - p) / 0.6);
   const trail = []; for (let x = -REACH; x <= d; x += 8) trail.push(along(f, x + f.off));

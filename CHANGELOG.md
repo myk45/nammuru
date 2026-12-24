@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.1
+
+- **Game mode (experimental)**: monsters and the road roller now also move on phones that turn animations off, for example in battery saver. They also hop and sway more.
+
 ## 0.11.0
 
 - **Game mode (experimental)**: open problems become monsters on the map. The longer a problem waits, the bigger its monster grows. A ticket or a logged call hurts it, and only a real fix defeats it, with a road roller.
