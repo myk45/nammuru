@@ -1,4 +1,5 @@
 /* Startup, and wiring the screens, the map and the records together. */
+import * as reset from "./reset.js";      // must stay first
 import * as core from "./core.js";
 import { BRIDGE, GEOCODER, TESTING } from "./config.js";
 import { $, el, plural, toast } from "./dom.js";
@@ -129,6 +130,8 @@ async function start() {
   await map.refresh();
   follow();
   if (link) await go.place(link);
+  if (reset.happened) toast("Nammuru has started fresh. Everyone has a new account.");
+  reset.clear().catch(() => { /* the next visit tries again */ });
   document.body.dataset.ready = "1";
 }
 // Another site must not show this one in a frame and trick people into tapping it.

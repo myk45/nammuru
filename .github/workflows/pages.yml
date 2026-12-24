@@ -12,7 +12,7 @@ jobs:
     timeout-minutes: 10
     strategy:
       fail-fast: false
-      matrix: { suites: [shell core share, people offline case, contacts reconnect photos, history] }
+      matrix: { suites: [shell core share, people offline case reset, contacts reconnect photos, history] }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libegl1 libgl1 libgl1-mesa-dri libglx-mesa0 >/dev/null

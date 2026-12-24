@@ -17,7 +17,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         path = self.path.split("?")[0]
         photo = re.fullmatch(r"/([0-9a-f]{64})(\.jpg)?", path)
         if photo: return self.send(200, self.server.photos[photo[1]], "image/jpeg") if photo[1] in self.server.photos else self.send(404)
-        rules = None if self.path.endswith("?raw") else self.server.rules.get(path)
+        rules = [(r"LAUNCH = \d+", "LAUNCH = 1797984000")] if self.path.endswith("core.js?raw") else None if self.path.endswith("?raw") else self.server.rules.get(path)
         if not rules: return super().do_GET()
         text = open(os.path.join(ROOT, path[1:]), encoding="utf-8").read()
         for pattern, new in rules:
@@ -39,7 +39,7 @@ def start(port=0):
         "/web/index.html": [csp], "/web/moderate.html": [csp],
         "/web/js/config.js": [(r"RELAYS = \[.*?\]", "RELAYS = " + json.dumps(urls)), (r'MAP_STYLE = ".*?"', 'MAP_STYLE = "/tests/fixtures/style.json"')],
         "/web/js/core.js": [(r'PHOTO_SCHEME = ".*?"', 'PHOTO_SCHEME = "http://"'), (r"HOSTS = \[.*?\]", f'HOSTS = ["{here}"]'),
-            (r"PHOTO_FROM = \d+", "PHOTO_FROM = 1798000000"), (r'CHECKER = ".*?"', f'CHECKER = "{CHECKER}"')]}
+            (r"LAUNCH = \d+", "LAUNCH = 1797984000"), (r"PHOTO_FROM = \d+", "PHOTO_FROM = 1798000000"), (r'CHECKER = ".*?"', f'CHECKER = "{CHECKER}"')]}
     threading.Thread(target=s.serve_forever, daemon=True).start()
     return f"http://{here}", s, relays
 

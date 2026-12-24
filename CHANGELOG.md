@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.0
+
+- **Fresh start.** All earlier accounts, places, reports, messages and photos are gone from the app. When you open this version, your device gets a new account, and what your old one posted is deleted from the public relays and photo hosts.
+- Photos are now checked by a job on GitHub's machines, so no private computer has to be on.
+
 ## 0.11.2
 
 - **A photo is now needed** to report a problem and to mark one as resolved. The before and after photos are shown side by side.

@@ -10,7 +10,7 @@ export const WEIGHT = { "Pothole": 3, "Open drain": 3, "Sewage": 3, "Waterloggin
 // What can be logged in an issue's history: how someone was contacted, and what came of it.
 export const HOW = ["Called", "Sent WhatsApp to", "Sent SMS to", "Emailed", "Visited", "Note"];
 export const RESULT = ["No answer", "Wrong number", "Replied", "Promised to fix it", "Refused", "Work started", ""];
-const LAUNCH = 1797984000;     // no claim can be older than the app itself
+const LAUNCH = 1798087699;     // the last reset. Everything from before it is ignored: see reset.js
 // From this moment a report or a fix needs a photo. Older ones stay as they are.
 export const PHOTO_FROM = 1798086000;
 // Only this key can say what the photo check found. Its secret half is kept with the checker: see tools/check_photos.mjs.
