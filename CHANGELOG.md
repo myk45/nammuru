@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.1
+
+- The experimental fun mode from 0.10.0 is removed for now. Everything else works as in 0.9.0, including **Wrong contact?** reports.
+- If you installed the experimental 0.10.0 app, install this one over it. Your account and places are kept.
+
 ## 0.9.0
 
 - Report a wrong contact: tap **Wrong contact?** under any engineer or MLA. No account is needed. The report is encrypted, so nobody else sees the number you suggest.

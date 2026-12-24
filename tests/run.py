@@ -1,4 +1,5 @@
 """Run every test: python3 tests/run.py [suite ...]
+JOBS=1 runs one suite at a time, for computers with little memory.
 With --live, the browser suites that can run against the published site do so instead."""
 import os, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
@@ -13,5 +14,5 @@ def run(name):
     print(f"{'PASS' if code == 0 else 'FAIL'}  {name}  {time.time() - t:.0f}s  {out.count(chr(10) + 'ok ') + out.startswith('ok ')} checks", flush=True)
     if code: print("\n".join("      " + l for l in out.splitlines() if not l.startswith("ok ")), flush=True)
     return code == 0
-with ThreadPoolExecutor(2) as ex: results = list(ex.map(run, names))      # each suite starts up to three browsers
+with ThreadPoolExecutor(int(os.environ.get("JOBS") or 2)) as ex: results = list(ex.map(run, names))      # each suite starts up to three browsers
 sys.exit(not all(results))
