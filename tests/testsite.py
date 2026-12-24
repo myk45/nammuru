@@ -5,6 +5,8 @@ from relay import Relay
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 
+CHECKER = "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798"      # the public key of the secret key 1, so tests can play the checker
+
 class Handler(http.server.SimpleHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     def log_message(self, *a): pass
@@ -36,7 +38,8 @@ def start(port=0):
     s.rules = {
         "/web/index.html": [csp], "/web/moderate.html": [csp],
         "/web/js/config.js": [(r"RELAYS = \[.*?\]", "RELAYS = " + json.dumps(urls)), (r'MAP_STYLE = ".*?"', 'MAP_STYLE = "/tests/fixtures/style.json"')],
-        "/web/js/core.js": [(r'PHOTO_SCHEME = ".*?"', 'PHOTO_SCHEME = "http://"'), (r"HOSTS = \[.*?\]", f'HOSTS = ["{here}"]')]}
+        "/web/js/core.js": [(r'PHOTO_SCHEME = ".*?"', 'PHOTO_SCHEME = "http://"'), (r"HOSTS = \[.*?\]", f'HOSTS = ["{here}"]'),
+            (r"PHOTO_FROM = \d+", "PHOTO_FROM = 1798000000"), (r'CHECKER = ".*?"', f'CHECKER = "{CHECKER}"')]}
     threading.Thread(target=s.serve_forever, daemon=True).start()
     return f"http://{here}", s, relays
 

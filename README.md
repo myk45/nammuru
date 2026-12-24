@@ -32,12 +32,13 @@ This is a prototype, starting with Bengaluru.
 
 1. Tap a road, park, lake, bus stop, public toilet or market on the OpenStreetMap map.
 2. See who owns it. If nobody does, it turns orange and you can own it. There is no signup.
-3. Pick a problem and add a photo. Report it publicly, then call, WhatsApp, SMS or email the engineer or MLA. The message is written for you.
+3. Pick a problem and add a photo, which every report needs. Report it publicly, then call, WhatsApp, SMS or email the engineer or MLA. The message is written for you.
 4. Once a complaint is filed with the city, tap **Ticket raised?** on the issue and add its number. Everyone then sees that status.
-5. When it is fixed, the owner, or whoever reported it, taps **Mark as resolved**.
-6. Tap **History** on an issue to log each call, message or visit and what came of it. Share the history as a report, or save it as a PDF.
-7. Tap a ward's name on the map, or under a place's name, to see its border, score, pending issues and the places that need attention.
-8. Tap **Message owner** to write to the owner privately. Replies appear in **My places**.
+5. When it is fixed, the owner, or whoever reported it, taps **Mark as resolved** and adds a photo of the same spot.
+6. Each photo is checked by a vision model and marked **Photo verified**, **Photo doesn't match** or **Photo unclear**. Until then it shows **Processing photo**.
+7. Tap **History** on an issue to log each call, message or visit and what came of it. Share the history as a report, or save it as a PDF.
+8. Tap a ward's name on the map, or under a place's name, to see its border, score, pending issues and the places that need attention.
+9. Tap **Message owner** to write to the owner privately. Replies appear in **My places**.
 
 The Android app attaches the photo itself to WhatsApp and email. SMS and the web version send a link to it.
 
@@ -85,6 +86,7 @@ There is no server. Claims and reports are small signed records on public [Nostr
 - A new device asks whether you already have an account before it starts one. This prevents accidental second accounts. It cannot stop someone who makes several on purpose.
 - Messages to owners are encrypted (NIP-44), so only the two of you can read them. Others can see that two accounts wrote to each other, and when. There are no phone notifications; messages show when the app is open.
 - The first claim wins. Timestamps are set by the claimant's device, so a modified client could backdate a claim. Other people's reports can be resolved only by whoever owned the place at that time. Stronger claim checks and a server of our own are needed before a wide launch.
+- A small job reads new photos from the public hosts, asks a vision model on our own computer whether they show the problem or the fix, and publishes a signed answer. No photo goes to an AI company. The computer is not always on, so an answer can take a while, and the model can be wrong. It cannot tell an old, copied or generated photo from a real one. See [#6](https://github.com/myk45/nammuru/issues/6).
 - The app contacts OpenFreeMap (map tiles), Nominatim (search), Overpass (taps outside Bengaluru), the relays and the photo hosts.
 
 ### Moderation
@@ -115,6 +117,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for how the code is organised and how to 
 Rebuild the Bengaluru pack by saving three files to `cache/`: `works_list.json` and `works_geojson.json` from the GBA Naksha API (`/api/works/list`, `/api/works/geojson`) and `wards.geojson` from bharatlas. Then run `tools/fetch_osm.py`, `tools/fetch_works.py`, `tools/fetch_ward_engineers.py` and `tools/build_bengaluru.py`.
 
 Release signing reads `~/.config/streetkeeper/keystore.properties` (`storeFile`, `password`, `alias`).
+
+### Photo checks
+
+`tools/check_photos.mjs` does one round of checks, and `tools/judge.mjs` holds the questions for the model. `bash tools/setup_runner.sh` makes a Linux computer with [Ollama](https://ollama.com) the checker, as a GitHub runner of a **private** repo. Never attach a runner to this public one: a pull request could then run code on that computer.
 
 ## Licences
 

@@ -11,6 +11,11 @@ export const WEIGHT = { "Pothole": 3, "Open drain": 3, "Sewage": 3, "Waterloggin
 export const HOW = ["Called", "Sent WhatsApp to", "Sent SMS to", "Emailed", "Visited", "Note"];
 export const RESULT = ["No answer", "Wrong number", "Replied", "Promised to fix it", "Refused", "Work started", ""];
 const LAUNCH = 1797984000;     // no claim can be older than the app itself
+// From this moment a report or a fix needs a photo. Older ones stay as they are.
+export const PHOTO_FROM = 1798086000;
+// Only this key can say what the photo check found. Its secret half is kept with the checker: see tools/check_photos.mjs.
+export const CHECKER = "15fe1e33b830109127ed3999d1cabd55dcae58a9b76750cce178dac1739010f4";
+export const VERDICT = ["yes", "no", "unsure"];
 
 const GH = "0123456789bcdefghjkmnpqrstuvwxyz";
 export function geohash(lat, lon, len) {
@@ -78,6 +83,7 @@ export function nextTerms(prev, now) {
 /* When something happened, if that was before it was written down. Never later, and at most a year earlier. */
 const happened = (t, at) => Number.isInteger(t) && t <= at && t >= at - 366 * 86400 ? t : at;
 
+export const needsPhoto = r => (r.type === "update" || r.type === "fixed") && r.at >= PHOTO_FROM;
 /* Relay data is untrusted: return a checked record or null. */
 export function parse(ev, now, ns) {
   try {
@@ -89,18 +95,21 @@ export function parse(ev, now, ns) {
       if (!isHex(c.to) || c.to === ev.pubkey || typeof c.box !== "string" || !d.startsWith(`${ns}:${c.type}:${c.to}:`)) return null;
       return { id: ev.id, by: ev.pubkey, at: ev.created_at, d, type: c.type, to: c.to, box: c.box };
     }
-    if (!isPlace(c.place) || !["own", "release", "update", "gone", "fixed", "ticket", "report", "contact", "step"].includes(c.type)) return null;
+    if (!isPlace(c.place) || !["own", "release", "update", "gone", "fixed", "ticket", "report", "contact", "step", "check"].includes(c.type)) return null;
     // One slot per person per place, so a later release replaces the claim.
     if ((c.type === "own" || c.type === "release") && d !== ns + ":own:" + c.place) return null;
     if ((c.type === "update" || c.type === "gone") && !d.startsWith(ns + ":upd:" + c.place + ":")) return null;
     const ref = isHex(c.ref) ? c.ref : "";
-    if (["fixed", "ticket", "report"].includes(c.type) && (!ref || d !== `${ns}:${c.type}:${ref}`)) return null;
+    if (["fixed", "ticket", "report", "check"].includes(c.type) && (!ref || d !== `${ns}:${c.type}:${ref}`)) return null;
+    if (c.type === "check" && (ev.pubkey !== CHECKER || !VERDICT.includes(c.verdict))) return null;
     if (c.type === "contact" && (!isContact(c.contact) || typeof c.ok !== "boolean" || d !== `${ns}:contact:${c.contact}`)) return null;
     if (c.type === "step" && (!ref || !d.startsWith(`${ns}:step:${ref}:`))) return null;
     const lat = Number(c.lat), lon = Number(c.lon);
     if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return null;
     const r = { id: ev.id, by: ev.pubkey, at: ev.created_at, d, type: c.type, place: c.place, lat, lon,
       title: clean(c.title, 120), name: clean(c.name, 30) || autoName(ev.pubkey), ...body(c), ref };
+    if (needsPhoto(r) && !r.img) return null;
+    if (c.type === "check") r.verdict = c.verdict;
     if (c.type === "contact") Object.assign(r, { contact: c.contact, ok: c.ok });
     if (c.type === "ticket") Object.assign(r, { no: clean(c.no, 30), since: happened(c.since, ev.created_at) });
     // An unknown or missing "how" means the entry was removed.
@@ -141,15 +150,25 @@ export function letter(text) {
 
 /* Reports for one place, newest first, each with its history steps, and its ticket and fix if there is one.
    Its author can add those, and so can whoever owned the place at that moment:
-   the present owner since their claim, or an earlier owner for the time before it. */
+   the present owner since their claim, or an earlier owner for the time before it.
+   A fix by the owner counts at once, and one by the author when the photo check agrees. Until then it is a `claim`.
+   If the check finds that the photo does not show a fix, it does not count, whoever sent it. */
 export function issues(store, same, hidden) { return issuesOf([...store.values()].filter(r => same(r.place)), hidden); }
 function issuesOf(all, hidden) {
   const slots = all.filter(r => (r.type === "own" || r.type === "release") && !hidden(r));
   const owner = slots.filter(r => r.type === "own").reduce((a, b) => !a || earlier(b, a) ? b : a, null);
-  const may = (f, r) => f.by === r.by || (owner && owner.at <= f.at ? f.by === owner.by
-    : slots.some(s => s.by === f.by && s.terms.some(([from, to]) => from <= f.at && f.at <= to)));
+  const owned = f => owner && owner.at <= f.at ? f.by === owner.by : slots.some(s => s.by === f.by && s.terms.some(([from, to]) => from <= f.at && f.at <= to));
+  const may = (f, r) => f.by === r.by || owned(f);
+  const checks = new Map(all.filter(c => c.type === "check").map(c => [c.ref, c.verdict])), check = r => checks.get(r.id) || "";
+  // The date of a fix comes from the sender's device, so the date of the report decides as well.
+  const counts = (f, r) => !(needsPhoto(f) || needsPhoto(r)) || (!!f.img && (check(f) === "yes" || (check(f) !== "no" && owned(f))));
+  const fixes = r => {
+    const list = all.filter(f => f.type === "fixed" && f.ref === r.id && may(f, r) && !hidden(f)).sort((a, b) => b.at - a.at).map(f => ({ ...f, check: check(f) }));
+    const fix = list.find(f => counts(f, r)) || null;
+    return { fix, claim: fix ? null : list.find(f => f.img) || null };
+  };
   const mark = (type, r) => all.filter(f => f.type === type && f.ref === r.id && may(f, r)).sort((a, b) => b.at - a.at)[0] || null;
-  return all.filter(r => r.type === "update" && !hidden(r)).map(r => ({ ...r, ticket: mark("ticket", r), fix: mark("fixed", r), steps: all.filter(s => s.type === "step" && s.ref === r.id && s.how && !hidden(s) && may(s, r)) })).sort((a, b) => b.at - a.at);
+  return all.filter(r => r.type === "update" && !hidden(r)).map(r => ({ ...r, check: check(r), ticket: mark("ticket", r), ...fixes(r), steps: all.filter(s => s.type === "step" && s.ref === r.id && s.how && !hidden(s) && may(s, r)) })).sort((a, b) => b.at - a.at);
 }
 export const openIssues = (store, same, hidden) => issues(store, same, hidden).filter(r => !r.fix);
 
@@ -159,7 +178,7 @@ export const openIssues = (store, same, hidden) => issues(store, same, hidden).f
 export function area(store, canonical, inside, hidden, now) {
   const groups = new Map();
   for (const r of store.values()) {
-    if (!r.place || !["own", "release", "update", "fixed", "ticket"].includes(r.type) || !inside(r)) continue;
+    if (!r.place || !["own", "release", "update", "fixed", "ticket", "check"].includes(r.type) || !inside(r)) continue;
     const k = canonical(r.place);
     if (!groups.has(k)) groups.set(k, []);
     groups.get(k).push(r);

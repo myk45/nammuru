@@ -6,7 +6,8 @@ import { ago, btn, copy, el, ext, plural, sure, askText, toast } from "./dom.js"
 import { icon } from "./icons.js";
 import { displayName, hidden, hide, records } from "./store.js";
 import { base64, erase, shrink, upload } from "./photos.js";
-import { takePhoto } from "./camera.js";
+import { photoButtons } from "./camera.js";
+import { askFix, photoBadge } from "./proof.js";
 import { kinds } from "./report.js";
 import { gated } from "./gate.js";
 import * as contacts from "./contacts.js";
@@ -56,7 +57,12 @@ export function placeScreen(p, go) {
 
   function issueRow(r, mine) {
     const author = r.by === me, row = el("div", { class: "links" }, btn("History", "small", () => go.issue(p, r.id)));
-    if (author || mine) row.append(saves(btn("Mark as resolved", "small"), () => net.resolve(p, r), "Marked as resolved."),
+    if (author || mine) row.append(
+      mine && r.claim && r.claim.check !== "no" ? saves(btn("Confirm the fix", "small"), () => net.resolve(p, r, r.claim.img), "Marked as resolved.") : "",
+      act(btn("Mark as resolved", "small"), async () => {
+        const img = await askFix(r);
+        if (img && await gated(() => net.resolve(p, r, img))) toast(mine ? "Marked as resolved." : "Sent. It closes once the photo is checked or the owner confirms.");
+      }),
       act(btn(r.ticket ? "Edit ticket" : "Ticket raised?", "small"), async () => {
         const got = await askText("Ticket raised", "Add this once a complaint is filed with the city. The number is optional and public.",
           [{ label: "Ticket number", placeholder: "Ticket number", maxlength: 30, optional: true, value: r.ticket ? r.ticket.no : "" }], "Save");
@@ -71,8 +77,9 @@ export function placeScreen(p, go) {
       if (await gated(() => net.flag(p, r))) { hide(r); toast("Flagged for review."); }
     }));
     const status = r.ticket ? "Ticket raised" + (r.ticket.no ? `: ${r.ticket.no}` : "") : "Reported";
-    return el("li", {}, r.img && photo(r.img), el("div", {}, el("b", {}, kinds(r)), el("span", { class: "state" + (r.ticket ? " raised" : "") }, status),
-      r.text && el("p", {}, r.text), el("span", { class: "sub" }, `${displayName(r.by, r.name)}, ${ago(r.at)}`), row));
+    return el("li", {}, r.img && photo(r.img), el("div", {}, el("b", {}, kinds(r)), el("span", { class: "state" + (r.ticket ? " raised" : "") }, status), photoBadge(r),
+      r.text && el("p", {}, r.text), el("span", { class: "sub" }, `${displayName(r.by, r.name)}, ${ago(r.at)}`),
+      r.claim && el("div", { class: "claim" }, photo(r.claim.img), el("div", {}, el("p", {}, r.claim.check === "no" ? "Marked as fixed, but the photo doesn't show it." : r.claim.check ? "Marked as fixed. Waiting for the owner to confirm." : "Marked as fixed. Waiting for the photo check or the owner."), photoBadge(r.claim))), row));
   }
   function photo(img) {
     let i = 0;
@@ -81,7 +88,7 @@ export function placeScreen(p, go) {
     pic.onerror = () => { if (++i < img.at.length) { pic.src = a.href = photoURL(img, i); } else a.remove(); };
     return a;
   }
-  const resolvedRow = r => el("li", {}, el("div", {}, el("b", {}, kinds(r)), el("span", { class: "state done" }, "Resolved"), el("span", { class: "sub" }, `${displayName(r.fix.by, r.fix.name)}, ${ago(r.fix.at)}`), el("div", { class: "links" }, btn("History", "small", () => go.issue(p, r.id)))));
+  const resolvedRow = r => el("li", {}, r.fix.img && photo(r.fix.img), el("div", {}, el("b", {}, kinds(r)), el("span", { class: "state done" }, "Resolved"), photoBadge(r.fix), el("span", { class: "sub" }, `${displayName(r.fix.by, r.fix.name)}, ${ago(r.fix.at)}`), el("div", { class: "links" }, btn("History", "small", () => go.issue(p, r.id)))));
 
   /* ---------- writing a report ---------- */
   function addPhoto(file) {
@@ -109,22 +116,12 @@ export function placeScreen(p, go) {
     const q = d.photo;
     if (q) return el("div", { class: "shot" }, el("img", { src: q.url || null, alt: "Your photo" }), el("div", {}, el("span", { class: "sub" }, STATE[q.state]),
       el("div", { class: "links" }, q.state === "bad" && btn("Try again", "small", sendPhoto), btn("Remove", "small quiet", removePhoto))));
-    const picker = attrs => { const f = el("input", { type: "file", accept: "image/*", hidden: true, ...attrs, on: { change: () => { if (f.files[0]) addPhoto(f.files[0]); } } }); return f; };
-    const file = picker();
-    // The Android app's own chooser offers both the camera and the gallery.
-    if (BRIDGE) return el("div", { class: "shot" }, btn([icon("Camera"), "Add photo"], "cam", () => file.click()), file);
-    // Phone browsers may offer only the gallery unless asked for the camera. Computers ignore "capture", so they get our own camera box.
-    const phone = matchMedia("(pointer: coarse)").matches, shot = phone && picker({ capture: "environment" });
-    const take = act(btn([icon("Camera"), "Take photo"], "cam"), async () => {
-      if (phone) return shot.click();
-      const picture = await takePhoto();
-      if (picture) addPhoto(picture);
-    });
-    return el("div", { class: "shot" }, take, btn("Choose photo", "", () => file.click()), file, shot);
+    return el("div", { class: "shot" }, photoButtons(addPhoto));
   }
+  const ready = () => d.state === "new" && !!d.photo && d.photo.state === "ok";      // no report without a photo
   async function post() {
-    if (!d.issues.size && !d.text.trim() && !d.photo) return toast("Pick a problem or add a photo first.", true);
-    if (d.photo && d.photo.state !== "ok") return toast(d.photo.state === "busy" ? "Your photo is still uploading. Try again in a moment." : "The photo did not upload. Try again or remove it.", true);
+    if (!d.issues.size && !d.text.trim()) return toast("Pick the problem first.", true);
+    if (!ready()) return;
     d.state = "saving"; d.key = d.key || Date.now();     // a retry reuses the key, so it is never posted twice
     update();
     const key = d.key, sent = await gated(() => net.report(p, key, { text: d.text.trim(), issues: [...d.issues], img: d.photo && d.photo.img }));
@@ -201,8 +198,8 @@ export function placeScreen(p, go) {
     const reach = ward ? contactRows(off, ward, mine) : { rows: [], relink: () => {} };
 
     const report = btn({ new: "Report issue", saving: "Saving…", posted: "Reported" }[d.state], "main", post);
-    report.disabled = d.state !== "new";
-    const edited = () => { touched(d); report.disabled = d.state !== "new"; report.textContent = d.state === "saving" ? "Saving…" : "Report issue"; reach.relink(); };
+    report.disabled = !ready();
+    const edited = () => { touched(d); report.disabled = !ready(); report.textContent = d.state === "saving" ? "Saving…" : "Report issue"; reach.relink(); };
     const chips = el("div", { class: "chips", role: "group", "aria-label": "Problem" }, (PROBLEMS[p.kind] || PROBLEMS.other).filter(i => i in WEIGHT).map(i =>
       el("button", { type: "button", class: "chip", "aria-pressed": String(d.issues.has(i)), on: { click: e => {
         d.issues[d.issues.has(i) ? "delete" : "add"](i); e.currentTarget.setAttribute("aria-pressed", String(d.issues.has(i))); edited();
@@ -220,7 +217,7 @@ export function placeScreen(p, go) {
       open.length > 0 && el("ul", { class: "issues" }, open.slice(0, MOST_SHOWN).map(r => issueRow(r, mine))),
       done.length > 0 && el("h2", {}, `Resolved (${done.length})`),
       done.length > 0 && el("ul", { class: "issues" }, done.slice(0, MOST_RESOLVED).map(resolvedRow)),
-      el("h2", {}, "Report a problem"), chips, photoRow(), details, el("div", { class: "row" }, report, btn("Share", "", share)),
+      el("h2", {}, "Report a problem"), chips, photoRow(), !d.photo && el("p", { class: "sub" }, "A photo is needed to report."), details, el("div", { class: "row" }, report, btn("Share", "", share)),
       el("h2", {}, "Contact"),
       ...(ward ? reach.rows : [el("p", {}, failed ? "Contacts could not load. Check your connection and reopen this place." : "No officials are listed for this area yet. ", !failed && ext(REPO + "#add-your-city", "Add your city"))])];
   }

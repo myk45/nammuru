@@ -12,12 +12,12 @@ NS = "t%d%d" % (time.time(), os.getpid())
 URL = f"{WEB}/index.html?ns={NS}"
 ROAD = (77.5836, 12.93)              # a spot in Byrasandra with roads all around
 PHONE = (450, 850)
+PHOTO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "road.jpg")
 
-failures = 0
+failures = []                       # a list, because every suite imports it: a plain number would stay 0 there
 began = time.time()
 def ok(name, passed, detail=""):
-    global failures
-    failures += not passed
+    if not passed: failures.append(name)
     print(("ok   " if passed else "FAIL ") + f"{time.time() - began:5.1f}s  " + name + ("" if passed else f"  [{str(detail)[:300]}]"), flush=True)
     return passed
 def finish(name, *browsers):
@@ -81,9 +81,18 @@ class App(FF):
     def key(self): return self.page("localStorage['sk.key']")
     def link(self): return self.page("location.origin+location.pathname+location.search+'#me='+NostrTools.nip19.nsecEncode(Uint8Array.from(localStorage['sk.key'].match(/../g),x=>parseInt(x,16)))")
     def auto_name(self): return self.page("__sk.core.autoName(NostrTools.getPublicKey(Uint8Array.from(localStorage['sk.key'].match(/../g),x=>parseInt(x,16))))")
-    def photo(self, path):
-        f = self.cmd("WebDriver:FindElement", {"using": "css selector", "value": "#body input[type=file]"})["value"]
+    def photo(self, path, inside="#body"):
+        f = self.cmd("WebDriver:FindElement", {"using": "css selector", "value": inside + " input[type=file]"})["value"]
         self.cmd("WebDriver:ElementSendKeys", {"id": list(f.values())[0], "text": os.path.realpath(path)})
+    def report(self, *problems):
+        """Report problems with a photo, which every report needs."""
+        for x in problems: self.press(x)
+        if not self.js("return !!document.querySelector('#body input[type=file]')"): self.press("Remove"); time.sleep(.3)   # the photo of the last report
+        self.photo(PHOTO); self.press("Report issue")
+    def resolve(self, **k):
+        """Mark an issue as fixed, with a photo of the fix."""
+        self.press("Mark as resolved", **k); self.until("document.querySelector('dialog[open] input[type=file]')", 10); self.photo(PHOTO, "dialog[open]")
+        self.press("Mark as resolved", "dialog[open]"); time.sleep(.2)
     def shoot(self, name): self.shot(os.path.join(CACHE, name + ".png"))
 
 def people(*options):

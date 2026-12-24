@@ -5,6 +5,7 @@ import { me } from "./account.js";
 import { box, btn, copy, el, sure, toast } from "./dom.js";
 import { displayName, hidden, records } from "./store.js";
 import { NOTICE, asText, day, events, kinds, status } from "./report.js";
+import { photoBadge } from "./proof.js";
 import { gated } from "./gate.js";
 import * as contacts from "./contacts.js";
 import * as net from "./net.js";
@@ -61,7 +62,8 @@ export function issueScreen(p, id, go) {
       el("h1", {}, kinds(r)),
       el("p", { class: "sub" }, [p.title, where].filter(Boolean).join(", ")),
       el("p", { class: "status" }, status(r, now())),
-      r.img && el("img", { class: "evidence", src: photoURL(r.img), alt: "Photo of the problem", referrerpolicy: "no-referrer" }),
+      r.img && el("img", { class: "evidence", src: photoURL(r.img), alt: "Photo of the problem", referrerpolicy: "no-referrer" }), photoBadge(r),
+      r.fix && r.fix.img && el("img", { class: "evidence", src: photoURL(r.fix.img), alt: "Photo after the fix", referrerpolicy: "no-referrer" }), r.fix && photoBadge(r.fix),
       el("div", { class: "row" }, may && add, btn("Share report", "", share), btn("Print or save PDF", "", print)),
       el("h2", {}, "History"),
       el("ol", { class: "history" }, events(r, name).map(row)),

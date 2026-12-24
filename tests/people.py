@@ -24,7 +24,7 @@ try:
     c.go("about:blank"); c.go(link); c.wait("document.querySelector('dialog[open]')", 20); time.sleep(.3); c.choose("Continue"); c.until("localStorage['sk.key']===%r" % k); c.until("document.getElementById('toast').textContent.startsWith('Welcome back')", 10)
     c.me(); ok("the private link brings back the place", c.has(title), c.text()); ok("and the messages", c.until("[...document.querySelectorAll('#body h2')].some(h=>h.textContent==='Messages')", 10))
     c.press("Switch to"); ok("the earlier account is not lost", c.until("localStorage['sk.key']===%r" % mine)); c.quit()
-    c = App(PHONE, new=True); c.load(at); c.has("Owned by"); c.press("Pothole"); c.press("Report issue"); time.sleep(.3); c.choose("Use my account"); time.sleep(.3)
+    c = App(PHONE, new=True); c.load(at); c.has("Owned by"); c.report("Pothole"); time.sleep(.3); c.choose("Use my account"); time.sleep(.3)
     c.fill("junk"); time.sleep(.2); c.choose("Continue"); ok("a wrong link is refused", c.key() != k)
     c.press("Report issue"); time.sleep(.3); c.choose("Use my account"); time.sleep(.3); c.fill(link); time.sleep(.2); c.choose("Continue")
     ok("the report goes out from the old account", c.has("Current issues (1)") and c.has("You own this") and c.key() == k, c.text())

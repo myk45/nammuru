@@ -9,7 +9,7 @@ def seed(browser, script):
 try:
     at = a.tap_road(); a.press("Own this"); a.has("You own this"); time.sleep(1.2)
     seed(a, """const sk=T.generateSecretKey(),lat=%f,lon=%f;return Array.from({length:700},(_,i)=>sign({kind:30078,created_at:now+1+(i%%50),
-      tags:[['d',ns+':upd:way/9:'+i],['t',ns],['g',__sk.core.geohash(lat,lon,4)]],content:JSON.stringify({v:2,type:'update',place:'way/9',lat,lon,issues:['Garbage'],text:''+i})},sk))""" % (ROAD[1], ROAD[0]))
+      tags:[['d',ns+':upd:way/9:'+i],['t',ns],['g',__sk.core.geohash(lat,lon,4)]],content:JSON.stringify({v:2,type:'update',place:'way/9',lat,lon,issues:['Garbage'],text:''+i,img:{sha:'a'.repeat(64),at:[__sk.core.HOSTS[0]]}})},sk))""" % (ROAD[1], ROAD[0]))
     fresh = App(PHONE); fresh.load(at); ok("700 newer reports do not hide an older claim", fresh.has("Owned by"), fresh.text())
     ok("and all of them are read", fresh.page_until("[...__sk.records.values()].filter(r=>r.place==='way/9').length===700", 30)); fresh.quit()
     # One relay sends a copy with a broken signature; the good copy from the other must still count.
@@ -22,15 +22,15 @@ try:
       tags:[['d',ns+':own:'+id],['t',ns],['g',__sk.core.geohash(p.lat,p.lon,4)]],content:JSON.stringify({type:'own',place:id,title:p.title,lat:p.lat,lon:p.lon})},sk)]""" % piece)
     a.load(whole); ok("a claim on a piece counts for the whole road", a.has("You own this"), a.text()); a.press("Give up"); time.sleep(.3); a.choose("Give it up"); ok("and can be given up", a.has("No owner yet"), a.text())
     # Resolve someone's report, give up, own again: it stays resolved.
-    b.load(at); b.has("Owned by"); b.press("Pothole"); b.press("Report issue"); b.has("Reported"); a.load(at); a.has("Current issues (1)"); a.press("Mark as resolved"); a.has("Resolved (1)"); time.sleep(1.2)
+    b.load(at); b.has("Owned by"); b.report("Pothole"); b.has("Reported"); a.load(at); a.has("Current issues (1)"); a.resolve(); a.has("Resolved (1)"); time.sleep(1.2)
     a.press("Give up"); time.sleep(.3); a.choose("Give it up"); a.has("No owner yet"); time.sleep(1.2); a.press("Own this"); a.has("You own this"); time.sleep(.5); ok("a fix survives owning again", b.has("You own this", 1) is False and "No current issues" in b.text(), b.text())
     # Typing, drafts and focus.
-    b.js("const t=document.querySelector('#body textarea');t.focus();t.value='deep hole';t.dispatchEvent(new Event('input'))"); a.press("Garbage"); a.press("Report issue"); time.sleep(1.5)
+    b.js("const t=document.querySelector('#body textarea');t.focus();t.value='deep hole';t.dispatchEvent(new Event('input'))"); a.report("Garbage"); time.sleep(1.5)
     ok("incoming records do not wipe what I type", b.js("return document.activeElement.value") == "deep hole"); b.js("document.activeElement.blur()"); ok("and show once I stop", b.has("Current issues (1)"))
-    b.js("[...document.querySelectorAll('#body a.act')][0].focus()"); a.press("Mark as resolved"); b.has("No current issues"); ok("focus survives a redraw", b.js("return document.activeElement.textContent") == "Call", b.js("return document.activeElement.tagName"))
+    b.js("[...document.querySelectorAll('#body a.act')][0].focus()"); a.resolve(); b.has("No current issues"); ok("focus survives a redraw", b.js("return document.activeElement.textContent") == "Call", b.js("return document.activeElement.tagName"))
     b.js("location.hash=arguments[0]", whole); ok("a place link works in an open page", b.until("document.querySelector('h1').textContent===%r" % title)); b.js("location.hash=arguments[0]", at); time.sleep(1.5); ok("a draft is kept while I look elsewhere", b.js("return document.querySelector('#body textarea').value") == "deep hole")
     # Post while the relays are slow, and press twice.
     n = lambda: int(b.page("[...__sk.records.values()].filter(r=>r.type==='update'&&r.text==='deep hole').length")); b.page("WebSocket.prototype.__send=WebSocket.prototype.send;WebSocket.prototype.send=function(d){d.startsWith('[\"EVENT')?setTimeout(()=>this.__send(d),1500):this.__send(d)};0")
-    b.press("Report issue"); a.press("Garbage"); a.press("Report issue"); time.sleep(.6); ok("the button stays blocked while saving", b.js("return [...document.querySelectorAll('#body button')].filter(x=>/^(Saving|Report issue)/.test(x.textContent)).every(x=>x.disabled)")); b.has("Reported"); time.sleep(2); ok("one report is posted", n() == 1, n())
+    b.press("Report issue"); a.report("Garbage"); time.sleep(.6); ok("the button stays blocked while saving", b.js("return [...document.querySelectorAll('#body button')].filter(x=>/^(Saving|Report issue)/.test(x.textContent)).every(x=>x.disabled)")); b.has("Reported"); time.sleep(2); ok("one report is posted", n() == 1, n())
 finally: finish("HISTORY", a, b)
 sys.exit(bool(failures))

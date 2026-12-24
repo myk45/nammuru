@@ -116,7 +116,7 @@ export const report = (p, key, { text, issues, img }) =>
   publish({ d: `${NS}:upd:${p.id}:${key}`, type: "update", area: cell(p), content: { ...about(p), text, issues, img: img || undefined } });
 export const withdraw = (p, r) => publish({ d: r.d, type: "gone", area: cell(p), content: { ...about(p), place: r.place } });
 const mark = (type, p, r, more) => publish({ d: `${NS}:${type}:${r.id}`, type, area: cell(p), content: { ...about(p), ref: r.id, ...more } });
-export const resolve = (p, r) => mark("fixed", p, r);
+export const resolve = (p, r, img) => mark("fixed", p, r, { img });
 // A corrected number keeps the day the ticket was first raised.
 export const ticket = (p, r, no) => mark("ticket", p, r, { no, since: r.ticket ? r.ticket.since : now() });
 /* One entry in an issue's history. key tells entries apart. */

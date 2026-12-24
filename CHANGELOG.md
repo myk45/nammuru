@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.2
+
+- **A photo is now needed** to report a problem and to mark one as resolved. The before and after photos are shown side by side.
+- **Photos are checked** by a vision model that runs on our own computer. A photo shows **Processing photo** until the check has run, then **Photo verified**, **Photo doesn't match** or **Photo unclear**. The computer is not always on, so this can take a while.
+- When the person who reported a problem marks it as resolved, it closes once the photo is verified or the owner confirms it. If the photo does not show a fix, the problem stays open.
+- Reports from before this version stay as they are. Older app versions cannot post new reports that others see, so please update.
+
 ## 0.10.1
 
 - The experimental fun mode from 0.10.0 is removed for now. Everything else works as in 0.9.0, including **Wrong contact?** reports.

@@ -40,7 +40,7 @@ export async function upload(blob) {
 }
 /* Delete my photo, unless one of my live reports other than `except` still shows it. */
 export function erase(img, except) {
-  const used = [...records.values()].some(r => r.by === me && r.type === "update" && r.id !== except && r.img && r.img.sha === img.sha);
+  const used = [...records.values()].some(r => r.by === me && (r.type === "update" || r.type === "fixed") && r.id !== except && r.img && r.img.sha === img.sha);
   if (used) return Promise.resolve();
   return Promise.allSettled(img.at.map(h => fetch(`${PHOTO_SCHEME}${h}/${img.sha}`, { method: "DELETE", headers: { Authorization: token("delete", img.sha) } })));
 }

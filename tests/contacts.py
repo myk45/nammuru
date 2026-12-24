@@ -29,8 +29,8 @@ try:
         a.load(at); ok("a checked correction reaches everyone", a.has("Checked Person") and a.has("Checked 23 Dec 2026") and "tel:+919811122244" in hrefs(a) and "tel:+" + old not in hrefs(a), a.text()); a.shoot("s_checked")
         del SERVER.rules["/web/corrections.json"]; a.load(at); a.has("Contact")
     # Wards.
-    ok("ward borders are drawn", a.page("__sk.map.queryRenderedFeatures({layers:['ward']}).length>0||__sk.map.querySourceFeatures('ward').length>0"))
-    b.press("Garbage"); b.press("Report issue"); a.has("Current issues (1)"); a.press("Ward "); ok("the ward screen shows an average", a.has("Ward score") and a.score() == "8", a.text())
+    ok("ward borders are drawn", a.page_until("__sk.map.queryRenderedFeatures({layers:['ward']}).length>0||__sk.map.querySourceFeatures('ward').length>0", 10))
+    b.report("Garbage"); a.has("Current issues (1)"); a.press("Ward "); ok("the ward screen shows an average", a.has("Ward score") and a.score() == "8", a.text())
     facts = a.js("return [...document.querySelectorAll('.facts b')].map(x=>x.textContent)"); ok("and counts", facts == ["1", "0", "0", "1"], facts); time.sleep(1); a.shoot("s_ward")
     ok("the ward screen says the seat is vacant", "Corporator: seat vacant" in a.text() and "since 2015" in a.text(), a.text())
     ok("pending issues are listed", "Pending issues (1)" in a.text() and "no ticket yet" in a.js("return document.querySelector('.pending').innerText"), a.text())

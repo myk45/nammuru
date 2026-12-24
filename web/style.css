@@ -117,3 +117,14 @@ dialog h2{margin:0 0 8px;font-size:18px;overflow-wrap:anywhere}
 .vacant{margin:12px 0;padding:12px 14px;border:2px solid var(--kerb);border-radius:10px;background:#fff8dc}.vacant p{margin:4px 0 0}
 .person.vacant p{grid-column:1/-1;flex-basis:100%}.vacant .act{grid-column:1/-1;display:flex;flex-direction:row;justify-content:center;gap:8px;margin-top:10px;width:100%;box-sizing:border-box}
 .person>.links{grid-column:1/-1;align-items:center}
+/* A photo of the fix, beside the one from the report */
+.proof{display:flex;gap:10px}.proof>*{flex:1;min-width:0}.proof figure{margin:0}
+.proof img{display:block;width:100%;height:150px;object-fit:cover;border-radius:8px;background:var(--soft)}
+.proof figcaption{font-size:13px;color:var(--mute);margin:4px 0 8px}
+.claim{display:flex;gap:10px;align-items:center;margin-top:8px}.claim p{margin:0;font-size:14px}
+/* The photo check: being processed, verified, or not a match */
+.photo{display:inline-flex;align-items:center;gap:5px;margin:4px 0 4px 6px;padding:2px 10px;border-radius:12px;background:var(--soft);font-size:13px;font-weight:600}
+.photo svg{width:14px;height:14px}.photo.yes{background:var(--own);color:#fff}.photo.no{background:#fbe9e7;color:var(--bad)}
+.photo.busy::before{content:"";width:9px;height:9px;border:2px solid var(--edge);border-top-color:transparent;border-radius:50%;animation:turn 1s linear infinite}
+.claim .photo,.evidence+.photo{margin-left:0}
+@keyframes turn{to{transform:rotate(1turn)}}
