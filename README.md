@@ -86,7 +86,7 @@ There is no server. Claims and reports are small signed records on public [Nostr
 - A new device asks whether you already have an account before it starts one. This prevents accidental second accounts. It cannot stop someone who makes several on purpose.
 - Messages to owners are encrypted (NIP-44), so only the two of you can read them. Others can see that two accounts wrote to each other, and when. There are no phone notifications; messages show when the app is open.
 - The first claim wins. Timestamps are set by the claimant's device, so a modified client could backdate a claim. Other people's reports can be resolved only by whoever owned the place at that time. Stronger claim checks and a server of our own are needed before a wide launch.
-- A small job reads new photos from the public hosts, asks a vision model on our own computer whether they show the problem or the fix, and publishes a signed answer. No photo goes to an AI company. The computer is not always on, so an answer can take a while, and the model can be wrong. It cannot tell an old, copied or generated photo from a real one. See [#6](https://github.com/myk45/nammuru/issues/6).
+- A small job on GitHub's machines reads new photos from the public hosts, asks an open vision model running there whether they show the problem or the fix, and publishes a signed answer. An answer usually takes some minutes, and can take hours when GitHub is busy. The model can be wrong, and it cannot tell an old, copied or generated photo from a real one. See [#6](https://github.com/myk45/nammuru/issues/6).
 - The app contacts OpenFreeMap (map tiles), Nominatim (search), Overpass (taps outside Bengaluru), the relays and the photo hosts.
 
 ### Moderation
@@ -120,7 +120,7 @@ Release signing reads `~/.config/streetkeeper/keystore.properties` (`storeFile`,
 
 ### Photo checks
 
-`tools/check_photos.mjs` does one round of checks, and `tools/judge.mjs` holds the questions for the model. `bash tools/setup_runner.sh` makes a Linux computer with [Ollama](https://ollama.com) the checker, as a GitHub runner of a **private** repo. Never attach a runner to this public one: a pull request could then run code on that computer.
+[Check photos](.github/workflows/check-photos.yml) runs `tools/check_photos.mjs`, which does one round of checks. `tools/judge.mjs` holds the questions for the model, which runs in [Ollama](https://ollama.com). It uses GitHub's own machines: never attach a private computer to this public repo as a runner, because a pull request could then run code on it.
 
 ## Licences
 

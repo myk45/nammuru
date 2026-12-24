@@ -1,7 +1,8 @@
-/* Checks new photos with a vision model on this machine and publishes signed answers, which the app shows. Run by the private nammuru-reports project.
-   Needs Node 22, Ollama with a vision model, and CHECK_KEY (the secret key of CHECKER in core.js). NS_SUFFIX checks a test's photos instead. */
+/* Checks new photos with a vision model on this machine and publishes signed answers, which the app shows. Run by .github/workflows/check-photos.yml.
+   Needs Node 22, Ollama with a vision model, and CHECK_KEY (the secret key of CHECKER in core.js). NS_SUFFIX checks a test's photos instead.
+   With --count it only says how many are waiting, which needs neither the model nor the key. */
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { appendFileSync, readFileSync } from "node:fs";
 import vm from "node:vm";
 import { CHECKER, KIND, add, geohash, issues, needsPhoto, parse, photoURL } from "../web/js/core.js";
 import * as judge from "./judge.mjs";
@@ -10,12 +11,12 @@ const file = p => readFileSync(new URL("../" + p, import.meta.url), "utf8");
 const N = vm.runInThisContext(file("web/vendor/nostr.bundle.js") + "\n;NostrTools");
 const relays = JSON.parse(file("web/js/config.js").match(/RELAYS = (\[.*?\])/)[1]), test = process.env.NS_SUFFIX || "", ns = "streetkeeper" + (test ? "-" + test : "");
 if (test && !/^[a-z0-9-]{1,30}$/.test(test)) throw new Error("bad test name");
-const secret = Uint8Array.from(process.env.CHECK_KEY.trim().match(/../g), h => parseInt(h, 16));
-if (N.getPublicKey(secret) !== CHECKER) throw new Error("CHECK_KEY does not belong to the key in core.js");
-const DAYS = 30, PAGE = 500, PAGES = 20, WAIT = 15000, BIGGEST = 3e6, MOST = 30, EACH = 10, MEMORY = 4e6, now = () => Math.floor(Date.now() / 1000);
+const COUNT = process.argv.includes("--count"), secret = COUNT ? null : Uint8Array.from(process.env.CHECK_KEY.trim().match(/../g), h => parseInt(h, 16));
+if (!COUNT && N.getPublicKey(secret) !== CHECKER) throw new Error("CHECK_KEY does not belong to the key in core.js");
+const DAYS = 30, PAGE = 500, PAGES = 20, WAIT = 15000, BIGGEST = 3e6, MOST = 30, EACH = 10, MEMORY = 4e6, LONGEST = 30 * 60000, start = Date.now(), now = () => Math.floor(Date.now() / 1000);
 
 const free = +(readFileSync("/proc/meminfo", "utf8").match(/MemAvailable:\s+(\d+)/) || [])[1];
-if (free < MEMORY) { console.log(`Skipped: only ${Math.round(free / 1e6)} GB of memory is free. The next run tries again.`); process.exit(0); }
+if (!COUNT && free < MEMORY) { console.log(`Skipped: only ${Math.round(free / 1e6)} GB of memory is free. The next run tries again.`); process.exit(0); }
 
 /* ---------- relays ---------- */
 function talk(url, message, each) {
@@ -58,7 +59,8 @@ for (const place of new Set(uses.map(r => r.place))) for (const r of issues(stor
 }
 jobs.sort((a, b) => a.target.at - b.target.at);
 const count = new Map(), turn = jobs.filter(j => { const n = (count.get(j.target.by) || 0) + 1; count.set(j.target.by, n); return n <= EACH; }).slice(0, MOST);
-console.log(`${jobs.length} photos waiting, checking ${turn.length}`);
+console.log(`${jobs.length} photos waiting, ${turn.length} in this round`);
+if (COUNT) { if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `waiting=${turn.length}\n`); process.exit(0); }
 
 /* ---------- checking ---------- */
 /* Some hosts forward to their own storage address. Following that anywhere would let a host point us at this computer's own network. */
@@ -107,6 +109,7 @@ async function publish(t, verdict) {
 }
 let failed = 0;
 for (const j of turn) {
+  if (Date.now() - start > LONGEST) { console.log("Time is up. The next run goes on."); break; }
   const began = Date.now(), name = `${j.isFix ? "fix" : "report"} ${j.target.id.slice(0, 8)} ${j.r.issues.join("+") || "Other"}`;
   try {
     const a = await decide(j);

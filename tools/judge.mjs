@@ -1,5 +1,5 @@
-/* Asks a local vision model (Ollama) whether photos show what a report or a fix claims. */
-const URL_ = process.env.OLLAMA || "http://127.0.0.1:11434", MODEL = process.env.VISION_MODEL || "qwen3.5:9b", WAIT = 180000;
+/* Asks a vision model on the same machine (Ollama) whether photos show what a report or a fix claims. */
+const URL_ = process.env.OLLAMA || "http://127.0.0.1:11434", MODEL = process.env.VISION_MODEL || "qwen3.5:9b", WAIT = 600000;      // GitHub's free machines have no graphics card
 // What each problem looks like. The names alone are too short for a model to judge by.
 const LOOKS = {
   "Pothole": "a hole, crater or badly broken patch in a road surface", "Garbage": "litter, garbage bags or a waste dump in a public place", "Streetlight": "a street light or lamp post that looks broken, damaged or unlit, or a street that is dark at night",
