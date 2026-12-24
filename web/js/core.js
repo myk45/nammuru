@@ -174,6 +174,37 @@ function issuesOf(all, hidden) {
 }
 export const openIssues = (store, same, hidden) => issues(store, same, hidden).filter(r => !r.fix);
 
+/* Places with an open problem that has a photo, newest first: [{ issue, open, lon, lat }], where open counts all open problems there. */
+export function photoPlaces(store, canonical, hidden) {
+  const groups = new Map();
+  for (const r of store.values()) {
+    if (!r.place) continue;
+    const k = canonical(r.place);
+    if (groups.has(k)) groups.get(k).push(r); else groups.set(k, [r]);
+  }
+  const out = [];
+  for (const all of groups.values()) {
+    if (!all.some(r => r.type === "update" && r.img)) continue;
+    const open = issuesOf(all, hidden).filter(r => !r.fix), issue = open.find(r => r.img);
+    if (issue) out.push({ issue, open: open.length, lon: issue.lon, lat: issue.lat });
+  }
+  return out.sort((a, b) => b.issue.at - a.issue.at);
+}
+/* Group points closer than gap to an earlier one, which leads the group. Points: { x, y } in pixels. Returns arrays of points. */
+export function cluster(points, gap) {
+  const grid = new Map(), out = [], at = (x, y) => x + "," + y;
+  for (const p of points) {
+    const cx = Math.floor(p.x / gap), cy = Math.floor(p.y / gap);
+    let best = null, near = gap;
+    for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const g of grid.get(at(cx + i, cy + j)) || []) { const d = Math.hypot(g[0].x - p.x, g[0].y - p.y); if (d < near) { near = d; best = g; } }
+    if (best) { best.push(p); continue; }
+    const g = [p], k = at(cx, cy);
+    out.push(g);
+    if (grid.has(k)) grid.get(k).push(g); else grid.set(k, [g]);
+  }
+  return out;
+}
+
 /* A whole ward: the average score of the places someone owns or has reported on.
    While nobody owns anything there is no score, so a ward nobody looks after never appears perfect.
    `issues` lists what is still open, longest wait first. */

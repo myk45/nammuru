@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.0
+
+- **Photos on the map.** Each place with an open problem shows its newest photo. Tap it to open the place. Zoomed out, photos get smaller and nearby ones join into one with a total; tap that to zoom in. Further out only the numbers are left.
+- Fixed: photos kept on the main photo host did not show. If one copy of a photo cannot load, the app now tries the other.
+
 ## 0.12.1
 
 - **Photo checking is switched off for now**, because checks did not start on their own and photos stayed on "Processing photo". A photo is still needed to report a problem and to mark one as resolved. Follow it in [#7](https://github.com/myk45/nammuru/issues/7).

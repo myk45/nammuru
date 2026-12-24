@@ -33,11 +33,12 @@ This is a prototype, starting with Bengaluru.
 1. Tap a road, park, lake, bus stop, public toilet or market on the OpenStreetMap map.
 2. See who owns it. If nobody does, it turns orange and you can own it. There is no signup.
 3. Pick a problem and add a photo, which every report needs. Report it publicly, then call, WhatsApp, SMS or email the engineer or MLA. The message is written for you.
-4. Once a complaint is filed with the city, tap **Ticket raised?** on the issue and add its number. Everyone then sees that status.
-5. When it is fixed, the owner, or whoever reported it, taps **Mark as resolved** and adds a photo of the same spot.
-6. Tap **History** on an issue to log each call, message or visit and what came of it. Share the history as a report, or save it as a PDF.
-7. Tap a ward's name on the map, or under a place's name, to see its border, score, pending issues and the places that need attention.
-8. Tap **Message owner** to write to the owner privately. Replies appear in **My places**.
+4. The newest photo of each open problem shows on the map. Tap it to open the place. Zoomed out, nearby photos join into one with a total.
+5. Once a complaint is filed with the city, tap **Ticket raised?** on the issue and add its number. Everyone then sees that status.
+6. When it is fixed, the owner, or whoever reported it, taps **Mark as resolved** and adds a photo of the same spot.
+7. Tap **History** on an issue to log each call, message or visit and what came of it. Share the history as a report, or save it as a PDF.
+8. Tap a ward's name on the map, or under a place's name, to see its border, score, pending issues and the places that need attention.
+9. Tap **Message owner** to write to the owner privately. Replies appear in **My places**.
 
 The Android app attaches the photo itself to WhatsApp and email. SMS and the web version send a link to it.
 

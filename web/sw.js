@@ -5,7 +5,7 @@ const PREFIX = "streetkeeper-", CACHE = PREFIX + "2";
 // Every file the page needs to start. tests/shell.py checks that none is missing.
 const SHELL = ["./", "style.css", "vendor/maplibre-gl.js", "vendor/maplibre-gl.css", "vendor/nostr.bundle.js", "data/cities.json", "icon.svg",
   "js/account.js", "js/app.js", "js/camera.js", "js/report.js", "js/view-issue.js", "js/config.js", "js/contacts.js", "js/core.js", "js/dom.js",
-  "js/flags.js", "js/gate.js", "js/icons.js", "js/map.js", "js/messages.js", "js/net.js", "js/photos.js", "js/proof.js",
+  "js/flags.js", "js/gate.js", "js/icons.js", "js/map.js", "js/messages.js", "js/net.js", "js/photos.js", "js/picture.js", "js/pins.js", "js/proof.js",
   "js/places.js", "js/relay.js", "js/reset.js", "js/sheet.js", "js/storage.js", "js/store.js", "js/view-chat.js",
   "js/view-mine.js", "js/view-place.js", "js/view-ward.js"];
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: "no-cache" }))))); });

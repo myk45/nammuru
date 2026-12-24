@@ -96,6 +96,14 @@ t("from a set day, reports and fixes need a photo, and the check decides", () =>
   eq(state(go([own, rep, fix(B)])), [true, null]); eq(state(go([own, rep, fix(B), check(ID2, "no")])), [false, "no"]);
   eq(state(go([own, rep, fix(A)])), [false, ""]); eq(state(go([own, rep, fix(A), check(ID2, "yes")])), [true, null]); eq(state(go([own, rep, fix(A), check(ID2, "unsure")])), [false, "unsure"]);
   eq(state(go([own, rep, fix(A), check(ID2, "yes", A)])), [false, ""]); eq(state(go([own, rep, ev(A, F - 200, "fixed", { id: ID2, ref: ID })])), [false, null]); eq([go([rep, check(ID, "no")]).check, go([rep, check(ID, "maybe")]).check], ["no", ""]); });
+t("photos on the map: open problems only, newest first", () => {
+  const img = { sha: SHA, at: Core.HOSTS }, list = evs => Core.photoPlaces(run(evs), x => x === "way/2" ? "way/1" : x, r => r.id === "hid").map(p => [p.issue.id, p.open]);
+  const up = (id, at, place, c = {}) => ev(A, at, "update", { id, place, c: { img, ...c } });
+  eq(list([up(ID, T, "way/1")]), [[ID, 1]]); eq(list([ev(A, T, "own")]), []); eq(list([up("hid", T, "way/1")]), []); });
+t("near points group under the first", () => { const g = (pts, gap) => Core.cluster(pts.map(([x, y]) => ({ x, y })), gap).map(c => c.length);
+  eq(g([[0, 0], [10, 0], [100, 0]], 50), [2, 1]); eq(g([[0, 0], [49, 0], [98, 0]], 50), [2, 1]); eq(g([[-1, -1], [1, 1]], 5), [2]); eq(g([], 5), []);
+  const many = Array.from({ length: 3000 }, (_, i) => [i % 60 * 7, Math.floor(i / 60) * 7]), out = Core.cluster(many.map(([x, y]) => ({ x, y })), 50);
+  eq(out.reduce((n, c) => n + c.length, 0), 3000); eq(out.every((c, i) => out.every((d, j) => i === j || Math.hypot(c[0].x - d[0].x, c[0].y - d[0].y) >= 50)), true); });
 t("ward score", () => { const W = evs => { const r = Core.area(run(evs), x => x, r => r.lat === 12.9, () => false, NOW); return [r.score && r.score.n, r.open, r.resolved, r.owned, r.places.length]; };
   eq(W([]), [null, 0, 0, 0, 0]); eq(W([ev(A, T, "own")]), [10, 0, 0, 1, 1]); eq(W([ev(A, T, "own"), ev(B, T, "own", { place: "way/2" }), pot(C, T, ID)]), [9, 1, 0, 2, 2]);
   eq(W([pot(C, T, ID)]), [null, 1, 0, 0, 1]); eq(W([pot(C, T, ID), ev(C, T + 1, "fixed", { ref: ID })]), [null, 0, 1, 0, 1]); eq(W([ev(A, T, "release")]), [null, 0, 0, 0, 0]); });

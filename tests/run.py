@@ -5,7 +5,7 @@ import os, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 LIVE = "--live" in sys.argv
-SUITES = ["share", "people", "contacts", "case"] if LIVE else ["shell", "core", "share", "people", "contacts", "case", "history", "reconnect", "offline", "photos", "nocheck", "reset"]
+SUITES = ["share", "people", "contacts", "case"] if LIVE else ["shell", "core", "share", "people", "contacts", "case", "history", "reconnect", "offline", "photos", "nocheck", "reset", "pins"]
 names = [a for a in sys.argv[1:] if a != "--live"] or SUITES
 def run(name):
     t = time.time()

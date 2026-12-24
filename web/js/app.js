@@ -8,6 +8,7 @@ import { openLink } from "./gate.js";
 import * as map from "./map.js";
 import * as messages from "./messages.js";
 import * as net from "./net.js";
+import * as pins from "./pins.js";
 import * as places from "./places.js";
 import * as sheet from "./sheet.js";
 import * as storage from "./storage.js";
@@ -73,7 +74,7 @@ function follow() {
   }).catch(() => { /* tried again on the next move */ });
 }
 let drawn = null;
-onChange(() => { places.reindex(); map.paint(); go.unread(); follow(); sheet.refresh(); });
+onChange(() => { places.reindex(); map.paint(); pins.update(); go.unread(); follow(); sheet.refresh(); });
 
 /* ---------- links ---------- */
 const PLACE_LINK = /^#((?:way|node|relation)\/\d+)@(-?[\d.]+),(-?[\d.]+)$/;
@@ -128,6 +129,7 @@ async function start() {
   map.onMove(follow);
   map.onPick(p => { $("results").hidden = true; if (p) go.select(p); else sheet.close(); }, index => { $("results").hidden = true; if (drawn) go.ward(drawn, index); });
   await map.refresh();
+  pins.start(raw, r => { $("results").hidden = true; go.place(r); });
   follow();
   if (link) await go.place(link);
   if (reset.happened) toast("Nammuru has started fresh. Everyone has a new account.");
