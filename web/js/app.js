@@ -4,7 +4,6 @@ import { BRIDGE, GEOCODER, TESTING } from "./config.js";
 import { $, el, plural, toast } from "./dom.js";
 import { hidden, loadBlocks, loadCorrections, onChange, owned, records } from "./store.js";
 import { openLink } from "./gate.js";
-import * as game from "./game.js";
 import * as map from "./map.js";
 import * as messages from "./messages.js";
 import * as net from "./net.js";
@@ -43,7 +42,7 @@ const go = {
     const shapes = p.city && places.wardShapes(p.city);
     open(placeScreen(p, go), p, (shapes && shapes.find(w => w.index === p.ward)) || null);
     address(`#${p.id}@${p.lat.toFixed(5)},${p.lon.toFixed(5)}`);
-    map.reveal(p, game.on());
+    map.reveal(p);
     if (p.city && !shapes) { const ward = await shapeOf(p.city, p.ward); if (selected === p) map.highlight(p, ward); }
   },
   async ward(city, index) {
@@ -123,14 +122,13 @@ async function start() {
   // Website only: the Android app already carries its own files.
   if ("serviceWorker" in navigator && !BRIDGE) navigator.serviceWorker.register("sw.js").catch(() => { /* works without it */ });
   const raw = await ready;
-  if (TESTING) window.__sk = { map: raw, foes: game.peek, records, core, places, hidden, get sel() { return selected; }, get owned() { return owned; } };
+  if (TESTING) window.__sk = { map: raw, records, core, places, hidden, get sel() { return selected; }, get owned() { return owned; } };
   try { await places.loadCities(); } catch (e) { toast("Could not load city data. Check your connection.", true); }
   map.onMove(follow);
   map.onPick(p => { $("results").hidden = true; if (p) go.select(p); else sheet.close(); }, index => { $("results").hidden = true; if (drawn) go.ward(drawn, index); });
   await map.refresh();
   follow();
   if (link) await go.place(link);
-  await game.setup(go);
   document.body.dataset.ready = "1";
 }
 // Another site must not show this one in a frame and trick people into tapping it.

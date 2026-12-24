@@ -19,12 +19,6 @@ export const zoom = () => map.getZoom();
 export const jump = (lon, lat, z) => map.jumpTo({ center: [lon, lat], zoom: z });
 export const ease = (lon, lat, z) => map.easeTo({ center: [lon, lat], zoom: z });
 
-/* For game mode: where a point is on the screen, what is drawn now, a layer on top, and the first say in what a tap means. */
-export const at = (lon, lat) => map.project([lon, lat]);
-export const visible = () => [...shown].map(places.find).filter(Boolean);
-export const cover = layer => map.getContainer().append(layer);
-let first = null;
-export const onTap = f => { first = f; };
 /* start: { center, zoom }. Resolves once the map can be drawn on. */
 export function create(start) {
   map = new window.maplibregl.Map({ container: "map", style: MAP_STYLE, center: start.center, zoom: start.zoom,
@@ -115,11 +109,9 @@ export function onMove(f) {
 
 /* On phones the sheet covers the lower map, so lift the place into the visible strip. */
 const PHONE = 760;
-/* whole: also when its middle, where a monster stands, is off the screen or behind the search bar. */
-export function reveal(p, whole) {
-  const h = innerHeight, q = map.project([p.lon, p.lat]), off = whole && (q.x < 40 || q.x > innerWidth - 40 || q.y < h * 0.16);
-  if (off && innerWidth >= PHONE) map.easeTo({ center: [p.lon, p.lat], duration: 350 });
-  if (innerWidth < PHONE && (off || q.y > h * 0.27)) map.easeTo({ center: [p.lon, p.lat], offset: [0, -h * 0.31], duration: 350 });
+export function reveal(p) {
+  const h = innerHeight;
+  if (innerWidth < PHONE && map.project([p.lon, p.lat]).y > h * 0.27) map.easeTo({ center: [p.lon, p.lat], offset: [0, -h * 0.31], duration: 350 });
 }
 export function fit([w, s, e, n]) {
   const phone = innerWidth < PHONE, side = 24;
@@ -160,7 +152,6 @@ const nearest = (list, lon, lat) => { const q = map.project([lon, lat]); return 
 export function onPick(f, onWard) {
   let taps = 0;
   map.on("click", async e => {
-    if (first && first(e.point)) return;
     const my = ++taps, ward = map.getLayer("ward-names") && map.queryRenderedFeatures(around(e.point, 4), { layers: ["ward-names"] })[0];
     if (ward) return onWard(ward.properties.index);
     if (zoom() < MIN) {
